@@ -1,14 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EditarPerfil } from './editar-perfil';
-
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 describe('EditarPerfil', () => {
   let component: EditarPerfil;
   let fixture: ComponentFixture<EditarPerfil>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [EditarPerfil],
-    }).compileComponents();
+  imports: [EditarPerfil],
+  providers: [
+    provideRouter([]),
+    provideHttpClient(),
+    provideHttpClientTesting()
+  ],
+}).compileComponents();
 
     fixture = TestBed.createComponent(EditarPerfil);
     component = fixture.componentInstance;
