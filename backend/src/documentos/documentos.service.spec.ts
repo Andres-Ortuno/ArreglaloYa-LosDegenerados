@@ -4,7 +4,7 @@ import { ConflictException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { DocumentosService, type ArchivoSubido } from './documentos.service.js';
 import { SQL_DOCUMENTO_ACTUAL, SQL_MIS_DOCUMENTOS, SQL_TRABAJADOR_EXISTE } from './documentos.sql.js';
-
+import { resolve } from 'node:path';
 const pdf: ArchivoSubido = {
   originalname: 'ejemplo.pdf', mimetype: 'application/pdf', size: 16,
   buffer: Buffer.from('%PDF-demo-ejemplo'),
@@ -47,8 +47,16 @@ describe('DocumentosService', () => {
 
   it('no deja acceder fuera de la carpeta de subida', () => {
     const documentos = servicio(vi.fn());
-    expect(documentos.rutaSegura('../privado.pdf')).toBeNull();
-    expect(documentos.rutaSegura('documentos/3/identidad.pdf'))
-      .toBe('/tmp/arreglaloya-documentos/documentos/3/identidad.pdf');
+expect(documentos.rutaSegura('../privado.pdf')).toBeNull();
+expect(documentos.rutaSegura('documentos/3/identidad.pdf'))
+  .toBe(
+    resolve(
+      '/tmp/arreglaloya-documentos',
+      'documentos',
+      '3',
+      'identidad.pdf'
+    )
+  );
+
   });
 });
