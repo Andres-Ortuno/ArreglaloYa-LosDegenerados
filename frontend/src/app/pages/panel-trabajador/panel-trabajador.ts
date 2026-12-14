@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { finalize } from 'rxjs';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -30,7 +31,7 @@ export class PanelTrabajador implements OnInit {
   private readonly trabajadores = inject(ApiTrabajadores);
   private readonly solicitudesApi = inject(ApiSolicitudes);
   private readonly documentosApi = inject(ApiDocumentos);
-
+  private readonly cdr = inject(ChangeDetectorRef);
   // MI PERFIL (se edita en la pantalla «Editar perfil»)
   perfil: MiPerfilTrabajador | null = null;
   sinPerfil: boolean = false;
@@ -72,8 +73,11 @@ export class PanelTrabajador implements OnInit {
   }
 
   // ------------------------------------------------------------ carga
-  private cargarPerfil(): void {
-    this.trabajadores.miPerfil().subscribe({
+
+private cargarPerfil(): void {
+  this.trabajadores.miPerfil()
+    .pipe(finalize(() => this.cdr.markForCheck()))
+    .subscribe({
       next: (p) => {
         this.perfil = p;
         this.sinPerfil = false;
@@ -83,11 +87,16 @@ export class PanelTrabajador implements OnInit {
         else this.errorPerfil = mensajeDeError(e);
       }
     });
-  }
+}
 
-  private cargarSolicitudes(): void {
-    this.cargandoSolicitudes = true;
-    this.solicitudesApi.disponibles().subscribe({
+
+
+private cargarSolicitudes(): void {
+  this.cargandoSolicitudes = true;
+
+  this.solicitudesApi.disponibles()
+    .pipe(finalize(() => this.cdr.markForCheck()))
+    .subscribe({
       next: (lista) => {
         this.solicitudes = lista;
         this.cargandoSolicitudes = false;
@@ -97,14 +106,19 @@ export class PanelTrabajador implements OnInit {
         this.cargandoSolicitudes = false;
       }
     });
-  }
+}
 
-  private cargarPostulaciones(): void {
-    this.solicitudesApi.misPostulaciones().subscribe({
+
+
+private cargarPostulaciones(): void {
+  this.solicitudesApi.misPostulaciones()
+    .pipe(finalize(() => this.cdr.markForCheck()))
+    .subscribe({
       next: (lista) => (this.postulaciones = lista),
       error: () => (this.postulaciones = [])
     });
-  }
+}
+
 
   // ------------------------------------------------------------ documentos
   get documentacionAprobada(): boolean {
@@ -132,20 +146,28 @@ export class PanelTrabajador implements OnInit {
     }
   }
 
-  cargarDocumentos(): void {
-    this.cargandoDocumentos = true;
-    this.errorDocumentos = '';
-    this.documentosApi.mios().subscribe({
+
+cargarDocumentos(): void {
+  this.cargandoDocumentos = true;
+  this.errorDocumentos = '';
+
+  this.documentosApi.mios()
+    .pipe(finalize(() => this.cdr.markForCheck()))
+    .subscribe({
       next: (res) => {
         this.documentos = res.documentos;
         this.cargandoDocumentos = false;
       },
       error: (e) => {
-        this.errorDocumentos = mensajeDeError(e, 'No se pudieron consultar los documentos.');
+        this.errorDocumentos = mensajeDeError(
+          e,
+          'No se pudieron consultar los documentos.'
+        );
         this.cargandoDocumentos = false;
       }
     });
-  }
+}
+
 
   seleccionarDocumento(evento: Event): void {
     const input = evento.target as HTMLInputElement;
@@ -183,8 +205,7 @@ export class PanelTrabajador implements OnInit {
     }
 
     this.subiendoDocumento = true;
-    this.documentosApi.subir(this.tipoDocumento, archivo).subscribe({
-      next: () => {
+this.documentosApi.subir(this.tipoDocumento, archivo).pipe(finalize(() => this.cdr.markForCheck())).subscribe({next: () => {
         this.subiendoDocumento = false;
         this.archivoDocumento = null;
         inputArchivo.value = '';

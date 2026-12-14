@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import type { Observable } from 'rxjs';
-
+import { finalize } from 'rxjs';
 import type { EstadoTrabajador } from '../../models/backend.models';
 import {
   ApiAdmin,
@@ -25,12 +25,13 @@ import { mensajeDeError } from '../../services/backend/errores';
 export class Administracion implements OnInit {
 
   private readonly api = inject(ApiAdmin);
-
+  private readonly cdr = inject(ChangeDetectorRef);
   // Trabajadores
   filtroEstado: EstadoTrabajador = 'en_revision';
   trabajadores: TrabajadorAdmin[] = [];
   trabajadorAbierto: number | null = null;
   documentos: DocumentoAdmin[] = [];
+  private peticionDocumentos = 0;
   motivoDocumento: Record<number, string> = {};
 
   // Reportes
@@ -68,11 +69,15 @@ export class Administracion implements OnInit {
     });
   }
 
-  alCambiarFiltroTrabajadores(): void {
-    this.trabajadorAbierto = null;
-    this.documentos = [];
-    this.cargarTrabajadores();
-  }
+
+alCambiarFiltroTrabajadores(): void {
+  this.trabajadorAbierto = null;
+  this.documentos = [];
+  this.peticionDocumentos++;
+
+  this.cargarTrabajadores();
+}
+
 
   textoEstado(estado: EstadoTrabajador): string {
     switch (estado) {
@@ -82,22 +87,59 @@ export class Administracion implements OnInit {
     }
   }
 
-  verDocumentos(t: TrabajadorAdmin): void {
-    if (this.trabajadorAbierto === t.id) {
-      this.trabajadorAbierto = null;
-      this.documentos = [];
-      return;
-    }
-    this.trabajadorAbierto = t.id;
-    this.cargarDocumentos(t.id);
+
+verDocumentos(t: TrabajadorAdmin): void {
+  if (this.trabajadorAbierto === t.id) {
+    this.trabajadorAbierto = null;
+    this.documentos = [];
+    this.peticionDocumentos++;
+    return;
   }
 
-  private cargarDocumentos(trabajadorId: number): void {
-    this.api.documentosDe(trabajadorId).subscribe({
-      next: (lista) => (this.documentos = lista),
-      error: (e) => this.avisar(mensajeDeError(e), true)
-    });
+  this.documentos = [];
+
+  this.trabajadorAbierto = t.id;
+
+  this.cargarDocumentos(t.id);
+}
+
+
+
+
+private cargarDocumentos(trabajadorId: number): void {
+
+  if (this.trabajadorAbierto !== trabajadorId) {
+    return;
   }
+
+  const peticion = ++this.peticionDocumentos;
+
+  this.documentos = [];
+
+  this.api.documentosDe(trabajadorId)
+    .pipe(finalize(() => this.cdr.markForCheck()))
+    .subscribe({
+      next: (lista) => {
+        if (
+          this.trabajadorAbierto === trabajadorId &&
+          peticion === this.peticionDocumentos
+        ) {
+          this.documentos = lista;
+        }
+      },
+      error: (e) => {
+        if (
+          this.trabajadorAbierto === trabajadorId &&
+          peticion === this.peticionDocumentos
+        ) {
+          this.documentos = [];
+          this.avisar(mensajeDeError(e), true);
+        }
+      }
+    });
+}
+
+
 
   abrirArchivo(d: DocumentoAdmin): void {
     this.api.archivo(d.id).subscribe({
