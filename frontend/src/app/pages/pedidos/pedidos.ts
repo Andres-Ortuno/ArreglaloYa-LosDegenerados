@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, type Observable } from 'rxjs';
@@ -16,6 +16,7 @@ import {
 import { ApiPedidos } from '../../services/backend/api-pedidos';
 import { ApiSolicitudes } from '../../services/backend/api-solicitudes';
 import { mensajeDeError } from '../../services/backend/errores';
+import { tiempoRestante, type TiempoRestante } from '../../services/tiempo-restante';
 
 @Component({
   selector: 'app-pedidos',
@@ -24,7 +25,7 @@ import { mensajeDeError } from '../../services/backend/errores';
   templateUrl: './pedidos.html',
   styleUrl: './pedidos.css'
 })
-export class Pedidos implements OnInit {
+export class Pedidos implements OnInit, OnDestroy {
 
   private readonly api = inject(ApiPedidos);
   private readonly solicitudesApi = inject(ApiSolicitudes);
@@ -78,6 +79,27 @@ export class Pedidos implements OnInit {
   ngOnInit(): void {
     this.cargarLista();
     this.cargarSolicitudes();
+    this.iniciarReloj();
+  }
+
+  // ------------------------------------------------------------ tiempo restante (se actualiza cada 30 s)
+  ahora: number = Date.now();
+  private reloj: ReturnType<typeof setInterval> | null = null;
+
+  private iniciarReloj(): void {
+    this.reloj = setInterval(() => {
+      this.ahora = Date.now();
+      this.refrescar();
+    }, 30000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.reloj !== null) clearInterval(this.reloj);
+  }
+
+  /** Tiempo que le queda a una propuesta (para mostrarlo en pantalla). */
+  restante(venceEn: string): TiempoRestante {
+    return tiempoRestante(venceEn, this.ahora);
   }
 
   // ------------------------------------------------------------ mis solicitudes

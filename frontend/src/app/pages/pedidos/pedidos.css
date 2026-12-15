@@ -335,3 +335,12 @@ h3 {
 .pedido-card button + button {
   margin-left: 8px;
 }
+
+/* ---- Tiempo restante de una propuesta ---- */
+.restante {
+  color: #1f6f43;
+}
+
+.restante-urgente {
+  color: #b45309;
+}
