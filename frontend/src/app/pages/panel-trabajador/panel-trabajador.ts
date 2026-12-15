@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -25,6 +25,10 @@ import {
 import { ApiTrabajadores } from '../../services/backend/api-trabajadores';
 import { mensajeDeError } from '../../services/backend/errores';
 
+import { tiempoRestante, type TiempoRestante } from '../../services/tiempo-restante';
+
+export type FiltroPropuestas = 'todas' | 'vigentes' | 'vencidas';
+
 @Component({
   selector: 'app-panel-trabajador',
   standalone: true,
@@ -32,7 +36,7 @@ import { mensajeDeError } from '../../services/backend/errores';
   templateUrl: './panel-trabajador.html',
   styleUrl: './panel-trabajador.css'
 })
-export class PanelTrabajador implements OnInit {
+export class PanelTrabajador implements OnInit, OnDestroy {
 
   private readonly trabajadores = inject(ApiTrabajadores);
   private readonly solicitudesApi = inject(ApiSolicitudes);
@@ -43,12 +47,12 @@ export class PanelTrabajador implements OnInit {
     this.cdr.markForCheck();
   }
 
-  // MI PERFIL (se edita en la pantalla «Editar perfil»)
+  // MI PERFIL (se edita en la pantalla ┬½Editar perfil┬╗)
   perfil: MiPerfilTrabajador | null = null;
   sinPerfil: boolean = false;
   errorPerfil: string = '';
 
-  // Verificación documental (datos reales del backend)
+  // Verificaci├│n documental (datos reales del backend)
   readonly tiposDocumentos = TIPOS_DOCUMENTO;
   tipoDocumento: TipoDocumento = 'identidad';
   archivoDocumento: File | null = null;
@@ -63,7 +67,7 @@ export class PanelTrabajador implements OnInit {
   cargandoSolicitudes: boolean = true;
   errorSolicitudes: string = '';
 
-  // POSTULACIÓN
+  // POSTULACI├ôN
   solicitudSeleccionadaId: number | null = null;
   monto: number | null = null;
   tipoTrabajo: TipoTrabajo = 'visita';
@@ -74,7 +78,7 @@ export class PanelTrabajador implements OnInit {
   mensajeCorrecto: boolean = false;
   enviando: boolean = false;
 
-  // Límites que se muestran en el formulario (los mismos del backend)
+  // L├¡mites que se muestran en el formulario (los mismos del backend)
   readonly plazoMinimo = PLAZO_MINIMO_HORAS;
   readonly plazoMaximo = PLAZO_MAXIMO_HORAS;
   readonly maxRenovaciones = MAX_RENOVACIONES;
@@ -82,7 +86,7 @@ export class PanelTrabajador implements OnInit {
   // MIS POSTULACIONES
   postulaciones: MiPostulacion[] = [];
 
-  // RENOVACIÓN de propuestas vencidas (un plazo y un monto opcional por propuesta)
+  // RENOVACI├ôN de propuestas vencidas (un plazo y un monto opcional por propuesta)
   plazoRenovacion: Record<number, number | null> = {};
   montoRenovacion: Record<number, number | null> = {};
   renovando: boolean = false;
@@ -94,7 +98,65 @@ export class PanelTrabajador implements OnInit {
     this.cargarDocumentos();
     this.cargarSolicitudes();
     this.cargarPostulaciones();
-     }
+    this.iniciarReloj();
+  }
+
+  // ------------------------------------------------------------ tiempo restante (se actualiza cada 30 s)
+  ahora: number = Date.now();
+  private reloj: ReturnType<typeof setInterval> | null = null;
+
+  private iniciarReloj(): void {
+    this.reloj = setInterval(() => {
+      this.ahora = Date.now();
+      this.refrescar();
+    }, 30000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.reloj !== null) clearInterval(this.reloj);
+  }
+
+  /** Tiempo que le queda a una propuesta (para mostrarlo en pantalla). */
+  restante(venceEn: string): TiempoRestante {
+    return tiempoRestante(venceEn, this.ahora);
+  }
+
+  // ------------------------------------------------------------ filtro y aviso de propuestas vencidas
+  filtroPropuestas: FiltroPropuestas = 'todas';
+
+  get cantidadVigentes(): number {
+    return this.postulaciones.filter((p) => p.estado === 'enviada').length;
+  }
+
+  get cantidadVencidas(): number {
+    return this.postulaciones.filter((p) => p.estado === 'vencida').length;
+  }
+
+  /** Vencidas que todav├¡a se pueden renovar (las que piden acci├│n del trabajador). */
+  get cantidadRenovables(): number {
+    return this.postulaciones.filter((p) => p.estado === 'vencida' && p.puedeRenovar).length;
+  }
+
+  get postulacionesFiltradas(): MiPostulacion[] {
+    switch (this.filtroPropuestas) {
+      case 'vigentes': return this.postulaciones.filter((p) => p.estado === 'enviada');
+      case 'vencidas': return this.postulaciones.filter((p) => p.estado === 'vencida');
+      default: return this.postulaciones;
+    }
+  }
+
+  elegirFiltro(filtro: FiltroPropuestas): void {
+    this.filtroPropuestas = filtro;
+  }
+
+  /** Bot├│n del aviso: muestra solo las vencidas y baja hasta la lista. */
+  verVencidas(): void {
+    this.filtroPropuestas = 'vencidas';
+    this.refrescar();
+    if (typeof document !== 'undefined') {
+      setTimeout(() => document.getElementById('mis-propuestas')?.scrollIntoView({ behavior: 'smooth' }));
+    }
+  }
 
   // ------------------------------------------------------------ carga
   private cargarPerfil(): void {
@@ -157,9 +219,9 @@ export class PanelTrabajador implements OnInit {
 
   etiquetaEstadoDocumento(estado: DocumentoTrabajador['estado']): string {
     switch (estado) {
-      case 'pendiente': return 'Pendiente de revisión';
+      case 'pendiente': return 'Pendiente de revisi├│n';
       case 'aprobado': return 'Aprobado';
-      case 'rechazado': return 'Observado: requiere corrección';
+      case 'rechazado': return 'Observado: requiere correcci├│n';
     }
   }
 
@@ -228,7 +290,7 @@ export class PanelTrabajador implements OnInit {
           this.subiendoDocumento = false;
           this.archivoDocumento = null;
           inputArchivo.value = '';
-          this.mensajeDocumentos = 'Documento enviado correctamente. Está pendiente de revisión.';
+          this.mensajeDocumentos = 'Documento enviado correctamente. Est├í pendiente de revisi├│n.';
           this.cargarDocumentos();
           this.cargarPerfil();
         },
@@ -276,10 +338,10 @@ export class PanelTrabajador implements OnInit {
 
      const costo = this.tipoTrabajo === 'visita' ? (this.costoVisita ?? 0) : 0;
 
-    // El plazo es opcional: vacío = el plazo normal (48 horas). Si lo escribe, debe ser un entero válido.
+    // El plazo es opcional: vac├¡o = el plazo normal (48 horas). Si lo escribe, debe ser un entero v├ílido.
     if (this.plazoHoras !== null && !this.plazoValido(this.plazoHoras)) {
       this.mensajePostulacion =
-        `El plazo debe ser un número entero de horas, entre ${PLAZO_MINIMO_HORAS} y ${PLAZO_MAXIMO_HORAS}.`;
+        `El plazo debe ser un n├║mero entero de horas, entre ${PLAZO_MINIMO_HORAS} y ${PLAZO_MAXIMO_HORAS}.`;
       return;
     }
 
@@ -334,12 +396,12 @@ export class PanelTrabajador implements OnInit {
     return Number.isInteger(horas) && horas >= PLAZO_MINIMO_HORAS && horas <= PLAZO_MAXIMO_HORAS;
   }
 
-  /** Por qué una propuesta vencida ya no se puede renovar (el backend decide con `puedeRenovar`). */
+  /** Por qu├® una propuesta vencida ya no se puede renovar (el backend decide con `puedeRenovar`). */
   motivoSinRenovar(post: MiPostulacion): string {
     if (post.renovaciones >= MAX_RENOVACIONES) {
-      return `Ya renovaste esta propuesta ${MAX_RENOVACIONES} veces: no se puede renovar más.`;
+      return `Ya renovaste esta propuesta ${MAX_RENOVACIONES} veces: no se puede renovar m├ís.`;
     }
-    return 'La solicitud ya no está disponible, así que no se puede renovar.';
+    return 'La solicitud ya no est├í disponible, as├¡ que no se puede renovar.';
   }
 
   renovar(post: MiPostulacion): void {
@@ -350,13 +412,13 @@ export class PanelTrabajador implements OnInit {
 
     if (!this.plazoValido(horas)) {
       this.avisarPropuestas(
-        `El plazo debe ser un número entero de horas, entre ${PLAZO_MINIMO_HORAS} y ${PLAZO_MAXIMO_HORAS}.`,
+        `El plazo debe ser un n├║mero entero de horas, entre ${PLAZO_MINIMO_HORAS} y ${PLAZO_MAXIMO_HORAS}.`,
         false
       );
       return;
     }
     if (monto !== null && (!Number.isFinite(monto) || monto <= 0)) {
-      this.avisarPropuestas('El monto nuevo debe ser mayor que cero (o déjalo vacío para conservar el actual).', false);
+      this.avisarPropuestas('El monto nuevo debe ser mayor que cero (o d├®jalo vac├¡o para conservar el actual).', false);
       return;
     }
 
@@ -375,7 +437,7 @@ export class PanelTrabajador implements OnInit {
       error: (e) => {
         this.renovando = false;
         this.avisarPropuestas(mensajeDeError(e, 'No se pudo renovar la propuesta.'), false);
-        this.cargarPostulaciones(); // por si el estado cambió mientras tanto
+        this.cargarPostulaciones(); // por si el estado cambi├│ mientras tanto
       }
     });
   }

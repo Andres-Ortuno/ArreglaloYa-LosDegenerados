@@ -404,10 +404,41 @@
 
     </section>
 
+    <!-- AVISO: propuestas vencidas que se pueden renovar -->
+    @if (cantidadRenovables > 0) {
+      <section class="aviso-vencidas" role="alert">
+        <p>
+          <strong>
+            Tienes {{ cantidadRenovables }}
+            {{ cantidadRenovables === 1 ? 'propuesta vencida' : 'propuestas vencidas' }}.
+          </strong>
+          El cliente no puede elegirlas hasta que las renueves.
+        </p>
+        <button type="button" class="boton-principal" (click)="verVencidas()">
+          Ver y renovar
+        </button>
+      </section>
+    }
+
     <!-- MIS POSTULACIONES -->
-    <section class="panel-card">
+    <section class="panel-card" id="mis-propuestas">
 
       <h2>Mis propuestas enviadas</h2>
+
+      <div class="filtros" role="group" aria-label="Filtrar propuestas">
+        <button type="button" class="filtro" [class.filtro-activo]="filtroPropuestas === 'todas'"
+                (click)="elegirFiltro('todas')">
+          Todas ({{ postulaciones.length }})
+        </button>
+        <button type="button" class="filtro" [class.filtro-activo]="filtroPropuestas === 'vigentes'"
+                (click)="elegirFiltro('vigentes')">
+          Vigentes ({{ cantidadVigentes }})
+        </button>
+        <button type="button" class="filtro" [class.filtro-activo]="filtroPropuestas === 'vencidas'"
+                (click)="elegirFiltro('vencidas')">
+          Vencidas ({{ cantidadVencidas }})
+        </button>
+      </div>
 
       @if (mensajePropuestas) {
         <p class="mensaje" [class.mensaje-correcto]="mensajePropuestasCorrecto" role="status">
@@ -415,7 +446,7 @@
         </p>
       }
 
-      @for (post of postulaciones; track post.id) {
+      @for (post of postulacionesFiltradas; track post.id) {
 
         <article class="propuesta-item">
 
@@ -441,6 +472,11 @@
           @if (post.estado === 'enviada') {
             <p class="ayuda">
               Vigente hasta el {{ post.venceEn | date: 'dd/MM/yyyy HH:mm' }}
+              ·
+              <strong class="restante" [class.restante-urgente]="restante(post.venceEn).urgente">
+                @if (restante(post.venceEn).vencida) { venciendo ahora }
+                @else { vence en {{ restante(post.venceEn).texto }} }
+              </strong>
               @if (post.renovaciones > 0) {
                 · renovada {{ post.renovaciones }} {{ post.renovaciones === 1 ? 'vez' : 'veces' }}
               }
@@ -512,7 +548,11 @@
       } @empty {
 
         <p class="ayuda">
-          Todavía no enviaste ninguna propuesta.
+          @if (postulaciones.length === 0) {
+            Todavía no enviaste ninguna propuesta.
+          } @else {
+            No tienes propuestas en este filtro.
+          }
         </p>
 
       }
