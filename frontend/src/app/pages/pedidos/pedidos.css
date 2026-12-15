@@ -397,3 +397,12 @@ h3 {
   color: #64748b;
   font-size: 13px;
 }
+
+/* ---- Tiempo restante de una propuesta ---- */
+.restante {
+  color: #1f6f43;
+}
+
+.restante-urgente {
+  color: #b45309;
+}

@@ -1,11 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { CampanaNotificaciones } from '../campana-notificaciones/campana-notificaciones';
 
 import { AuthService, type Rol } from '../../services/auth.service';
 
 /** Encabezado de todas las páginas. Usa la sesión real (AuthService). */
 @Component({
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, CampanaNotificaciones],
   selector: 'app-encabezado',
   styleUrl: './encabezado.css',
   templateUrl: './encabezado.html',

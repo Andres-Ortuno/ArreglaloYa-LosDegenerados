@@ -152,3 +152,7 @@ vite.config.ts.timestamp-*
 dist/
 .env
 .DS_Store
+
+# Documentos privados de los trabajadores
+/backend/uploads/
+/backend/uploads/**

@@ -12,6 +12,7 @@ import { PedidosModule } from './pedidos/pedidos.module.js';
 import { SeedModule } from './seed/seed.module.js';
 import { SolicitudesModule } from './solicitudes/solicitudes.module.js';
 import { TrabajadoresModule } from './trabajadores/trabajadores.module.js';
+import { NotificacionesModule } from './notificaciones/notificaciones.module.js';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { TrabajadoresModule } from './trabajadores/trabajadores.module.js';
     CalificacionesModule,
     DocumentosModule,
     AdministradorModule,
+    NotificacionesModule,
     SeedModule,
   ],
   controllers: [AppController],

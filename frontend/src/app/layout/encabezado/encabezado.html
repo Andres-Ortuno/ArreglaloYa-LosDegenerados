@@ -47,7 +47,7 @@
         } @else {
           <span class="rol-actual">{{ etiquetaRol[auth.rolActual()] }}</span>
         }
-
+        <app-campana-notificaciones />
         @if (auth.cuenta(); as cuenta) {
           <span class="nombre-cuenta">{{ cuenta.nombre }}</span>
         }

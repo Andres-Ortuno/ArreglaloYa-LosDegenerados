@@ -215,3 +215,109 @@
     width: 100%;
   }
 }
+
+/* Verificaci├│n documental: resultados persistidos del backend */
+.documentos-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.documento-item {
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  padding: 14px;
+  background: #f8fafc;
+}
+
+.documento-item h3 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+
+.estado-documento {
+  color: #8a5700;
+  font-weight: 600;
+}
+
+.doc-aprobado {
+  color: #176b45;
+}
+
+.doc-observado, .documento-observacion {
+  color: #9f2424;
+}
+
+.documento-observacion {
+  overflow-wrap: anywhere;
+}
+
+button:disabled, input:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* Propuestas vencidas y renovaci├│n */
+.etiqueta-vencida {
+  color: #a12020;
+}
+
+.renovar {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+/* ---- Vencimiento de propuestas: tiempo restante, aviso y filtros ---- */
+.restante {
+  color: #1f6f43;
+}
+
+.restante-urgente {
+  color: #b45309;
+}
+
+.aviso-vencidas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #f59e0b;
+  border-left-width: 6px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #78350f;
+}
+
+.aviso-vencidas p {
+  margin: 0;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.filtro {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #9ca3af;
+  border-radius: 999px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.filtro-activo {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+  color: #ffffff;
+}
