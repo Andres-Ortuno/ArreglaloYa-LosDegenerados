@@ -308,3 +308,16 @@ export interface OpinionesTrabajador {
   pagina: number;
   opiniones: { estrellas: number; comentario: string | null; [campoExtra: string]: unknown }[];
 }
+
+export interface Notificacion {
+  id: number;
+  pedidoId: number | null;
+  mensaje: string;
+  leida: boolean;
+  creadaEn: string;
+}
+
+export interface RespuestaNotificaciones {
+  noLeidas: number;
+  notificaciones: Notificacion[];
+}
