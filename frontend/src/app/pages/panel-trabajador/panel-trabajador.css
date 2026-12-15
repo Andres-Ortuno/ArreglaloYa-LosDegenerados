@@ -223,15 +223,50 @@
   gap: 14px;
   margin: 18px 0;
 }
+
 .documento-item {
   border: 1px solid #dbe3ef;
   border-radius: 10px;
   padding: 14px;
   background: #f8fafc;
 }
-.documento-item h3 { font-size: 16px; margin: 0 0 8px; }
-.estado-documento { color: #8a5700; font-weight: 600; }
-.doc-aprobado { color: #176b45; }
-.doc-observado, .documento-observacion { color: #9f2424; }
-.documento-observacion { overflow-wrap: anywhere; }
-button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
+
+.documento-item h3 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+
+.estado-documento {
+  color: #8a5700;
+  font-weight: 600;
+}
+
+.doc-aprobado {
+  color: #176b45;
+}
+
+.doc-observado, .documento-observacion {
+  color: #9f2424;
+}
+
+.documento-observacion {
+  overflow-wrap: anywhere;
+}
+
+button:disabled, input:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* Propuestas vencidas y renovación */
+.etiqueta-vencida {
+  color: #a12020;
+}
+
+.renovar {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}

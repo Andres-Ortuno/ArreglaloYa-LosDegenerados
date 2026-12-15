@@ -1,13 +1,19 @@
-import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
-import { finalize } from 'rxjs';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 
-import type {
-  MiPerfilTrabajador,
-  MiPostulacion,
-  SolicitudDisponible,
-  TipoTrabajo
+import {
+  MAX_RENOVACIONES,
+  PLAZO_MAXIMO_HORAS,
+  PLAZO_MINIMO_HORAS,
+  PLAZO_POR_DEFECTO_HORAS,
+  type MiPerfilTrabajador,
+  type MiPostulacion,
+  type RenovarPostulacion,
+  type SolicitudDisponible,
+  type TipoTrabajo
 } from '../../models/backend.models';
 import { ApiSolicitudes } from '../../services/backend/api-solicitudes';
 import {
@@ -22,7 +28,7 @@ import { mensajeDeError } from '../../services/backend/errores';
 @Component({
   selector: 'app-panel-trabajador',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, DatePipe],
   templateUrl: './panel-trabajador.html',
   styleUrl: './panel-trabajador.css'
 })
@@ -32,6 +38,11 @@ export class PanelTrabajador implements OnInit {
   private readonly solicitudesApi = inject(ApiSolicitudes);
   private readonly documentosApi = inject(ApiDocumentos);
   private readonly cdr = inject(ChangeDetectorRef);
+
+  private refrescar(): void {
+    this.cdr.markForCheck();
+  }
+
   // MI PERFIL (se edita en la pantalla «Editar perfil»)
   perfil: MiPerfilTrabajador | null = null;
   sinPerfil: boolean = false;
@@ -58,67 +69,73 @@ export class PanelTrabajador implements OnInit {
   tipoTrabajo: TipoTrabajo = 'visita';
   costoVisita: number | null = 0;
   incluyeMateriales: boolean = false;
+  plazoHoras: number | null = PLAZO_POR_DEFECTO_HORAS;
   mensajePostulacion: string = '';
   mensajeCorrecto: boolean = false;
   enviando: boolean = false;
 
+  // Límites que se muestran en el formulario (los mismos del backend)
+  readonly plazoMinimo = PLAZO_MINIMO_HORAS;
+  readonly plazoMaximo = PLAZO_MAXIMO_HORAS;
+  readonly maxRenovaciones = MAX_RENOVACIONES;
+
   // MIS POSTULACIONES
   postulaciones: MiPostulacion[] = [];
+
+  // RENOVACIÓN de propuestas vencidas (un plazo y un monto opcional por propuesta)
+  plazoRenovacion: Record<number, number | null> = {};
+  montoRenovacion: Record<number, number | null> = {};
+  renovando: boolean = false;
+  mensajePropuestas: string = '';
+  mensajePropuestasCorrecto: boolean = false;
 
   ngOnInit(): void {
     this.cargarPerfil();
     this.cargarDocumentos();
     this.cargarSolicitudes();
     this.cargarPostulaciones();
-  }
+     }
 
   // ------------------------------------------------------------ carga
+  private cargarPerfil(): void {
+    this.trabajadores.miPerfil()
+      .pipe(finalize(() => this.refrescar()))
+      .subscribe({
+        next: (p) => {
+          this.perfil = p;
+          this.sinPerfil = false;
+        },
+        error: (e) => {
+          if (e?.status === 404) this.sinPerfil = true;
+          else this.errorPerfil = mensajeDeError(e);
+        }
+      });
+  }
 
-private cargarPerfil(): void {
-  this.trabajadores.miPerfil()
-    .pipe(finalize(() => this.cdr.markForCheck()))
-    .subscribe({
-      next: (p) => {
-        this.perfil = p;
-        this.sinPerfil = false;
-      },
-      error: (e) => {
-        if (e?.status === 404) this.sinPerfil = true;
-        else this.errorPerfil = mensajeDeError(e);
-      }
-    });
-}
+  private cargarSolicitudes(): void {
+    this.cargandoSolicitudes = true;
+    this.solicitudesApi.disponibles()
+      .pipe(finalize(() => this.refrescar()))
+      .subscribe({
+        next: (lista) => {
+          this.solicitudes = lista;
+          this.cargandoSolicitudes = false;
+        },
+        error: (e) => {
+          this.errorSolicitudes = mensajeDeError(e);
+          this.cargandoSolicitudes = false;
+        }
+      });
+  }
 
-
-
-private cargarSolicitudes(): void {
-  this.cargandoSolicitudes = true;
-
-  this.solicitudesApi.disponibles()
-    .pipe(finalize(() => this.cdr.markForCheck()))
-    .subscribe({
-      next: (lista) => {
-        this.solicitudes = lista;
-        this.cargandoSolicitudes = false;
-      },
-      error: (e) => {
-        this.errorSolicitudes = mensajeDeError(e);
-        this.cargandoSolicitudes = false;
-      }
-    });
-}
-
-
-
-private cargarPostulaciones(): void {
-  this.solicitudesApi.misPostulaciones()
-    .pipe(finalize(() => this.cdr.markForCheck()))
-    .subscribe({
-      next: (lista) => (this.postulaciones = lista),
-      error: () => (this.postulaciones = [])
-    });
-}
-
+  private cargarPostulaciones(): void {
+    this.solicitudesApi.misPostulaciones()
+      .pipe(finalize(() => this.refrescar()))
+      .subscribe({
+        next: (lista) => (this.postulaciones = lista),
+        error: () => (this.postulaciones = [])
+      });
+  }
 
   // ------------------------------------------------------------ documentos
   get documentacionAprobada(): boolean {
@@ -146,28 +163,26 @@ private cargarPostulaciones(): void {
     }
   }
 
+  cargarDocumentos(): void {
+    this.cargandoDocumentos = true;
+    this.errorDocumentos = '';
 
-cargarDocumentos(): void {
-  this.cargandoDocumentos = true;
-  this.errorDocumentos = '';
-
-  this.documentosApi.mios()
-    .pipe(finalize(() => this.cdr.markForCheck()))
-    .subscribe({
-      next: (res) => {
-        this.documentos = res.documentos;
-        this.cargandoDocumentos = false;
-      },
-      error: (e) => {
-        this.errorDocumentos = mensajeDeError(
-          e,
-          'No se pudieron consultar los documentos.'
-        );
-        this.cargandoDocumentos = false;
-      }
-    });
-}
-
+    this.documentosApi.mios()
+      .pipe(finalize(() => this.refrescar()))
+      .subscribe({
+        next: (res) => {
+          this.documentos = res.documentos;
+          this.cargandoDocumentos = false;
+        },
+        error: (e) => {
+          this.errorDocumentos = mensajeDeError(
+            e,
+            'No se pudieron consultar los documentos.'
+          );
+          this.cargandoDocumentos = false;
+        }
+      });
+  }
 
   seleccionarDocumento(evento: Event): void {
     const input = evento.target as HTMLInputElement;
@@ -189,7 +204,8 @@ cargarDocumentos(): void {
       this.errorDocumentos = 'Solo puedes corregir documentos observados o subir los faltantes.';
       return;
     }
-    const archivo = this.archivoDocumento;
+
+     const archivo = this.archivoDocumento;
     if (!archivo) {
       this.errorDocumentos = 'Selecciona un archivo para enviar.';
       return;
@@ -205,19 +221,22 @@ cargarDocumentos(): void {
     }
 
     this.subiendoDocumento = true;
-this.documentosApi.subir(this.tipoDocumento, archivo).pipe(finalize(() => this.cdr.markForCheck())).subscribe({next: () => {
-        this.subiendoDocumento = false;
-        this.archivoDocumento = null;
-        inputArchivo.value = '';
-        this.mensajeDocumentos = 'Documento enviado correctamente. Está pendiente de revisión.';
-        this.cargarDocumentos();
-        this.cargarPerfil();
-      },
-      error: (e) => {
-        this.subiendoDocumento = false;
-        this.errorDocumentos = mensajeDeError(e, 'No se pudo subir el documento.');
-      }
-    });
+    this.documentosApi.subir(this.tipoDocumento, archivo)
+      .pipe(finalize(() => this.refrescar()))
+      .subscribe({
+        next: () => {
+          this.subiendoDocumento = false;
+          this.archivoDocumento = null;
+          inputArchivo.value = '';
+          this.mensajeDocumentos = 'Documento enviado correctamente. Está pendiente de revisión.';
+          this.cargarDocumentos();
+          this.cargarPerfil();
+        },
+        error: (e) => {
+          this.subiendoDocumento = false;
+          this.errorDocumentos = mensajeDeError(e, 'No se pudo subir el documento.');
+        }
+      });
   }
 
   // ------------------------------------------------------------ postularse
@@ -255,7 +274,14 @@ this.documentosApi.subir(this.tipoDocumento, archivo).pipe(finalize(() => this.c
       return;
     }
 
-    const costo = this.tipoTrabajo === 'visita' ? (this.costoVisita ?? 0) : 0;
+     const costo = this.tipoTrabajo === 'visita' ? (this.costoVisita ?? 0) : 0;
+
+    // El plazo es opcional: vacío = el plazo normal (48 horas). Si lo escribe, debe ser un entero válido.
+    if (this.plazoHoras !== null && !this.plazoValido(this.plazoHoras)) {
+      this.mensajePostulacion =
+        `El plazo debe ser un número entero de horas, entre ${PLAZO_MINIMO_HORAS} y ${PLAZO_MAXIMO_HORAS}.`;
+      return;
+    }
 
     if (
       formulario.invalid ||
@@ -274,8 +300,9 @@ this.documentosApi.subir(this.tipoDocumento, archivo).pipe(finalize(() => this.c
       monto: this.monto,
       tipoTrabajo: this.tipoTrabajo,
       costoVisita: costo,
-      incluyeMateriales: this.incluyeMateriales
-    }).subscribe({
+      incluyeMateriales: this.incluyeMateriales,
+      ...(this.plazoHoras !== null ? { plazoHoras: this.plazoHoras } : {})
+    }).pipe(finalize(() => this.refrescar())).subscribe({
       next: () => {
         this.enviando = false;
         this.mensajeCorrecto = true;
@@ -285,7 +312,13 @@ this.documentosApi.subir(this.tipoDocumento, archivo).pipe(finalize(() => this.c
         this.costoVisita = 0;
         this.incluyeMateriales = false;
         this.tipoTrabajo = 'visita';
-        formulario.resetForm({ tipoTrabajo: 'visita', costoVisita: 0, incluyeMateriales: false });
+        this.plazoHoras = PLAZO_POR_DEFECTO_HORAS;
+        formulario.resetForm({
+          tipoTrabajo: 'visita',
+          costoVisita: 0,
+          incluyeMateriales: false,
+          plazoHoras: PLAZO_POR_DEFECTO_HORAS
+        });
         this.cargarSolicitudes();
         this.cargarPostulaciones();
       },
@@ -294,5 +327,61 @@ this.documentosApi.subir(this.tipoDocumento, archivo).pipe(finalize(() => this.c
         this.mensajePostulacion = mensajeDeError(e, 'No se pudo enviar la propuesta.');
       }
     });
+  }
+
+  // ------------------------------------------------------------ renovar propuestas vencidas
+  private plazoValido(horas: number): boolean {
+    return Number.isInteger(horas) && horas >= PLAZO_MINIMO_HORAS && horas <= PLAZO_MAXIMO_HORAS;
+  }
+
+  /** Por qué una propuesta vencida ya no se puede renovar (el backend decide con `puedeRenovar`). */
+  motivoSinRenovar(post: MiPostulacion): string {
+    if (post.renovaciones >= MAX_RENOVACIONES) {
+      return `Ya renovaste esta propuesta ${MAX_RENOVACIONES} veces: no se puede renovar más.`;
+    }
+    return 'La solicitud ya no está disponible, así que no se puede renovar.';
+  }
+
+  renovar(post: MiPostulacion): void {
+    if (this.renovando) return;
+
+    const horas = this.plazoRenovacion[post.id] ?? PLAZO_POR_DEFECTO_HORAS;
+    const monto = this.montoRenovacion[post.id] ?? null;
+
+    if (!this.plazoValido(horas)) {
+      this.avisarPropuestas(
+        `El plazo debe ser un número entero de horas, entre ${PLAZO_MINIMO_HORAS} y ${PLAZO_MAXIMO_HORAS}.`,
+        false
+      );
+      return;
+    }
+    if (monto !== null && (!Number.isFinite(monto) || monto <= 0)) {
+      this.avisarPropuestas('El monto nuevo debe ser mayor que cero (o déjalo vacío para conservar el actual).', false);
+      return;
+    }
+
+    const datos: RenovarPostulacion = { plazoHoras: horas, ...(monto !== null ? { monto } : {}) };
+
+    this.renovando = true;
+    this.solicitudesApi.renovarPostulacion(post.id, datos).pipe(finalize(() => this.refrescar())).subscribe({
+      next: () => {
+        this.renovando = false;
+        delete this.plazoRenovacion[post.id];
+        delete this.montoRenovacion[post.id];
+        this.avisarPropuestas('Propuesta renovada. El cliente fue notificado.', true);
+        this.cargarPostulaciones();
+        this.cargarSolicitudes();
+      },
+      error: (e) => {
+        this.renovando = false;
+        this.avisarPropuestas(mensajeDeError(e, 'No se pudo renovar la propuesta.'), false);
+        this.cargarPostulaciones(); // por si el estado cambió mientras tanto
+      }
+    });
+  }
+
+  private avisarPropuestas(texto: string, correcto: boolean): void {
+    this.mensajePropuestas = texto;
+    this.mensajePropuestasCorrecto = correcto;
   }
 }
