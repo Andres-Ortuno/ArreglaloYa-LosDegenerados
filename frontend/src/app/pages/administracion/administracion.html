@@ -261,6 +261,10 @@
             <h3>{{ textoTipo(r.tipo) }}</h3>
 
             <p><strong>Pedido:</strong> {{ r.pedidoId }}</p>
+            <button type="button" class="boton-secundario"
+              (click)="bitacora.consultar(r.pedidoId); seccionBitacora.scrollIntoView()">
+              Ver bitácora del pedido
+            </button>
             <p><strong>Cliente:</strong> {{ r.cliente }}</p>
             <p><strong>Trabajador:</strong> {{ r.trabajador }}</p>
             <p>{{ r.descripcion }}</p>
@@ -332,6 +336,11 @@
 
       </div>
 
+    </section>
+
+    <!-- BITÁCORA DE PEDIDOS (RF-34) -->
+    <section class="admin-card" #seccionBitacora>
+      <app-bitacora-pedido #bitacora />
     </section>
 
     <!-- FLUJO ECONÓMICO -->

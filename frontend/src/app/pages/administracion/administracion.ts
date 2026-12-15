@@ -14,11 +14,12 @@ import {
   type TrabajadorAdmin
 } from '../../services/backend/api-admin';
 import { mensajeDeError } from '../../services/backend/errores';
+import { BitacoraPedido } from '../bitacora-pedido/bitacora-pedido';
 
 @Component({
   selector: 'app-administracion',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
+  imports: [FormsModule, RouterLink, DatePipe, BitacoraPedido],
   templateUrl: './administracion.html',
   styleUrl: './administracion.css'
 })

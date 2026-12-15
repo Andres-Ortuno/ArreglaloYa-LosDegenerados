@@ -39,9 +39,9 @@ export type FiltroPropuestas = 'todas' | 'vigentes' | 'vencidas';
 export class PanelTrabajador implements OnInit, OnDestroy {
 
   private readonly trabajadores = inject(ApiTrabajadores);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly solicitudesApi = inject(ApiSolicitudes);
   private readonly documentosApi = inject(ApiDocumentos);
-  private readonly cdr = inject(ChangeDetectorRef);
 
   private refrescar(): void {
     this.cdr.markForCheck();
@@ -383,10 +383,12 @@ export class PanelTrabajador implements OnInit, OnDestroy {
         });
         this.cargarSolicitudes();
         this.cargarPostulaciones();
+        this.cdr.markForCheck();
       },
       error: (e) => {
         this.enviando = false;
         this.mensajePostulacion = mensajeDeError(e, 'No se pudo enviar la propuesta.');
+        this.cdr.markForCheck();
       }
     });
   }

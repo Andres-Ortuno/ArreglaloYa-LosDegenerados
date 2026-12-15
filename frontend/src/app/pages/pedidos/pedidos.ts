@@ -28,9 +28,9 @@ import { tiempoRestante, type TiempoRestante } from '../../services/tiempo-resta
 export class Pedidos implements OnInit, OnDestroy {
 
   private readonly api = inject(ApiPedidos);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly solicitudesApi = inject(ApiSolicitudes);
 
-  private readonly cdr = inject(ChangeDetectorRef);
 
   /**
    * Esta aplicación no usa zone.js (Angular 22 trabaja sin zonas). Cuando llega una respuesta
@@ -125,8 +125,12 @@ export class Pedidos implements OnInit, OnDestroy {
         this.detalleSolicitud = d;
         // Si solo ofreció un horario, ya queda elegido
         if (d.horarios?.length === 1) this.horarioElegido = String(d.horarios[0].id);
+        this.cdr.markForCheck();
       },
-      error: (e) => this.avisarSolicitud(mensajeDeError(e), false)
+      error: (e) => {
+        this.avisarSolicitud(mensajeDeError(e), false);
+        this.cdr.markForCheck();
+      }
     });
   }
 
@@ -162,6 +166,7 @@ export class Pedidos implements OnInit, OnDestroy {
         this.abierto = pedido.pedidoId;
         this.recargarDetalle(pedido.pedidoId);
         this.avisar('Elegiste la propuesta. Paga el anticipo para aprobar el pedido.', true);
+        this.cdr.markForCheck();
       },
       error: (e) => {
         this.ocupado = false;
@@ -184,10 +189,12 @@ export class Pedidos implements OnInit, OnDestroy {
         this.solicitudAbierta = null;
         this.detalleSolicitud = null;
         this.cargarSolicitudes();
+        this.cdr.markForCheck();
       },
       error: (e) => {
         this.ocupado = false;
         this.avisarSolicitud(mensajeDeError(e), false);
+        this.cdr.markForCheck();
       }
     });
   }
@@ -200,10 +207,12 @@ export class Pedidos implements OnInit, OnDestroy {
       next: (lista) => {
         this.pedidos = lista;
         this.cargando = false;
+        this.cdr.markForCheck();
       },
       error: (e) => {
         this.errorLista = mensajeDeError(e);
         this.cargando = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -235,6 +244,7 @@ export class Pedidos implements OnInit, OnDestroy {
     this.api.detalle(id).pipe(finalize(() => this.refrescar())).subscribe({
       next: (d) => {
         this.detalle = d;
+        this.cdr.markForCheck();
         if (d.estado === 'finalizado') {
           this.api.calificaciones(id).pipe(finalize(() => this.refrescar())).subscribe({
             next: (r) => (this.puedoCalificar = r.puedoCalificar),
@@ -242,7 +252,10 @@ export class Pedidos implements OnInit, OnDestroy {
           });
         }
       },
-      error: (e) => this.avisar(mensajeDeError(e), false)
+      error: (e) => {
+        this.avisar(mensajeDeError(e), false);
+        this.cdr.markForCheck();
+      }
     });
   }
 
@@ -277,6 +290,7 @@ export class Pedidos implements OnInit, OnDestroy {
       error: (e) => {
         this.ocupado = false;
         this.avisar(mensajeDeError(e), false);
+        this.cdr.markForCheck();
       }
     });
   }
