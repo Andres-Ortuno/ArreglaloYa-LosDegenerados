@@ -1,0 +1,35 @@
+<div class="campana">
+  <button type="button" class="boton-campana" (click)="alternar()" aria-label="Notificaciones" [attr.aria-expanded]="abierta()">
+    🔔
+    @if (noLeidas() > 0) {
+      <span class="contador">{{ noLeidas() }}</span>
+    }
+  </button>
+
+  @if (abierta()) {
+    <div class="panel" role="dialog" aria-label="Lista de notificaciones">
+      <div class="panel-cabecera">
+        <strong>Notificaciones</strong>
+        @if (noLeidas() > 0) {
+          <button type="button" class="enlace" (click)="leerTodas()">Marcar todas como leídas</button>
+        }
+      </div>
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      @for (n of lista(); track n.id) {
+        <div class="item" [class.no-leida]="!n.leida" (click)="leer(n)">
+          <p>{{ n.mensaje }}</p>
+          <small>{{ n.creadaEn | date: 'dd/MM HH:mm' }}</small>
+          @if (n.pedidoId) {
+            <a routerLink="/pedidos">Ver pedidos</a>
+          }
+        </div>
+      } @empty {
+        <p class="vacio">No tienes notificaciones.</p>
+      }
+    </div>
+  }
+</div>
