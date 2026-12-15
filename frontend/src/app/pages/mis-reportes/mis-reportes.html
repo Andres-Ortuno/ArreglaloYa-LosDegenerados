@@ -1,0 +1,42 @@
+<main class="page-background reportes-pagina">
+  <div class="container">
+    <div class="cabecera">
+      <div>
+        <p class="eyebrow">Cuenta del cliente</p>
+        <h1>Mis reportes</h1>
+        <p>Consulta el estado de los reportes que enviaste a la administración.</p>
+      </div>
+      <a routerLink="/pedidos" class="btn btn-secondary btn-sm">Mis pedidos</a>
+      <button type="button" class="btn btn-sm" [disabled]="cargando()" (click)="cargarReportes()">Actualizar</button>
+    </div>
+    @if (cargando()) {
+      <p role="status">Cargando tus reportes...</p>
+    } @else if (error()) {
+      <p role="alert" class="error">{{ error() }}</p>
+    } @else {
+      <div class="lista">
+        @for (r of reportes(); track r.id) {
+          <article class="reporte">
+            <div class="reporte-cabecera">
+              <span class="tag">Reporte N.º {{ r.id }}</span>
+              <span class="status" [class.status-blue]="r.estado === 'pendiente'"
+                [class.status-green]="r.estado === 'valido'" [class.status-gray]="r.estado === 'rechazado'">
+                {{ estados[r.estado] }}
+              </span>
+            </div>
+            <h2>{{ tipos[r.tipo] }}</h2>
+            <p><strong>Pedido:</strong> N.º {{ r.pedidoId }}</p>
+            <p><strong>Trabajador:</strong> {{ r.trabajador }}</p>
+            <p class="descripcion">{{ r.descripcion }}</p>
+            <p><strong>Enviado:</strong> {{ r.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</p>
+            @if (r.validadoEn) {
+              <p><strong>Fecha de revisión:</strong> {{ r.validadoEn | date: 'dd/MM/yyyy HH:mm' }}</p>
+            }
+          </article>
+        } @empty {
+          <p role="status">Todavía no has enviado reportes.</p>
+        }
+      </div>
+    }
+  </div>
+</main>

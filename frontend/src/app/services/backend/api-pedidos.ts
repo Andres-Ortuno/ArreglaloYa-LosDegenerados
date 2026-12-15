@@ -12,6 +12,17 @@ import type {
   TipoReporte,
 } from '../../models/backend.models';
 
+export interface ReporteCliente {
+  id: number;
+  pedidoId: number;
+  tipo: TipoReporte;
+  descripcion: string;
+  estado: 'pendiente' | 'valido' | 'rechazado';
+  creadoEn: string;
+  validadoEn: string | null;
+  trabajador: string;
+}
+
 /**
  * Pedidos: cada acción tiene su propia ruta. La pantalla no cambia el estado a mano:
  * llama a la acción y vuelve a pedir el detalle para mostrar lo que el backend decidió.
@@ -83,8 +94,8 @@ export class ApiPedidos {
     return this.http.post(`${this.url}/${id}/reportar`, reporte);
   }
 
-  misReportes(): Observable<unknown[]> {
-    return this.http.get<unknown[]>(`${API_BASE_URL}/reportes/mios`);
+  misReportes(): Observable<ReporteCliente[]> {
+    return this.http.get<ReporteCliente[]>(`${API_BASE_URL}/reportes/mios`);
   }
 
   calificaciones(id: number): Observable<{ pedidoId: number; calificaciones: unknown[]; puedoCalificar: boolean }> {

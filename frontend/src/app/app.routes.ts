@@ -24,5 +24,6 @@ export const routes: Routes = [
   { path: 'panel-trabajador', component: PanelTrabajador, canActivate: [authGuard], data: { roles: ['trabajador'] } },
   { path: 'editar-perfil', component: EditarPerfil, canActivate: [authGuard], data: { roles: ['trabajador'] } },
   { path: 'pedidos', component: Pedidos, canActivate: [authGuard] },
+  { path: 'mis-reportes', loadComponent: () => import('./pages/mis-reportes/mis-reportes').then(m => m.MisReportes), canActivate: [authGuard], data: { roles: ['cliente'] } },
   { path: 'administracion', component: Administracion, canActivate: [authGuard], data: { roles: ['administrador'] } }
 ];

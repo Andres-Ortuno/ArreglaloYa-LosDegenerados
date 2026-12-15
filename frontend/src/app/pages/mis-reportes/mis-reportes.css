@@ -1,0 +1,11 @@
+.reportes-pagina { padding: 48px 0; min-height: 55vh; }
+.cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px; }
+.cabecera > div { flex: 1 1 320px; }
+.cabecera h1 { margin-bottom: 12px; }
+.lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+.reporte { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 22px; min-width: 0; }
+.reporte-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
+.reporte h2 { font-size: 1.3rem; }
+.reporte p { margin-bottom: 8px; overflow-wrap: anywhere; }
+.descripcion { white-space: pre-wrap; }
+.error { color: #a12222; }

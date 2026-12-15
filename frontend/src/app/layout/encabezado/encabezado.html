@@ -13,6 +13,7 @@
       @if (auth.rolActual() === 'cliente') {
         <a routerLink="/solicitar" routerLinkActive="active">Solicitar trabajo</a>
         <a routerLink="/pedidos" routerLinkActive="active">Mis pedidos</a>
+        <a routerLink="/mis-reportes" routerLinkActive="active">Mis reportes</a>
       }
 
       @if (auth.rolActual() === 'trabajador') {
