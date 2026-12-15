@@ -31,7 +31,6 @@ export class Pedidos implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly solicitudesApi = inject(ApiSolicitudes);
 
-  private readonly cdr = inject(ChangeDetectorRef);
 
   /**
    * Esta aplicación no usa zone.js (Angular 22 trabaja sin zonas). Cuando llega una respuesta

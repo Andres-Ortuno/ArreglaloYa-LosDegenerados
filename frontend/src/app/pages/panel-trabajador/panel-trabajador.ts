@@ -42,7 +42,6 @@ export class PanelTrabajador implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly solicitudesApi = inject(ApiSolicitudes);
   private readonly documentosApi = inject(ApiDocumentos);
-  private readonly cdr = inject(ChangeDetectorRef);
 
   private refrescar(): void {
     this.cdr.markForCheck();
