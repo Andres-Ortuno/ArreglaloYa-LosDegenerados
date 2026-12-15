@@ -1,0 +1,39 @@
+<h2>Bitácora de pedidos</h2>
+<p>Consulta el historial de cambios de cualquier pedido mediante su número.</p>
+
+<form class="busqueda" (ngSubmit)="consultar()" novalidate>
+  <label for="pedido-bitacora">Número de pedido</label>
+  <input id="pedido-bitacora" name="pedidoId" type="number" min="1" step="1"
+    [(ngModel)]="pedidoId" required placeholder="Ej. 12" />
+  <button type="submit" class="btn btn-sm">Consultar bitácora</button>
+</form>
+
+@if (cargando()) {
+  <p role="status">Consultando bitácora...</p>
+} @else if (error()) {
+  <p role="alert" class="error">{{ error() }}</p>
+} @else if (pedidoConsultado() !== null) {
+  <h3>Historial del pedido N.º {{ pedidoConsultado() }}</h3>
+  @if (entradas().length === 0) {
+    <p role="status">Este pedido no tiene cambios registrados en la bitácora.</p>
+  } @else {
+    <div class="tabla-scroll">
+      <table>
+        <caption>Registro de cambios en el orden devuelto por el servidor</caption>
+        <thead><tr><th scope="col">Fecha</th><th scope="col">Entidad / ID</th><th scope="col">Campo</th><th scope="col">Anterior</th><th scope="col">Nuevo</th><th scope="col">Usuario</th></tr></thead>
+        <tbody>
+          @for (entrada of entradas(); track entrada.id) {
+            <tr>
+              <td>{{ entrada.fecha | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>{{ entrada.entidad }} / {{ entrada.entidadId }}</td>
+              <td>{{ entrada.campo }}</td>
+              <td>{{ entrada.valorAnterior ?? '—' }}</td>
+              <td>{{ entrada.valorNuevo ?? '—' }}</td>
+              <td>{{ entrada.usuario ?? 'Sin usuario registrado' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

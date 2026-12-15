@@ -45,6 +45,17 @@ export interface ReporteAdmin {
   trabajadorId: number;
 }
 
+export interface EntradaBitacora {
+  id: number;
+  entidad: string;
+  entidadId: number;
+  campo: string;
+  valorAnterior: string | null;
+  valorNuevo: string | null;
+  fecha: string;
+  usuario: string | null;
+}
+
 export interface FlujoEconomico {
   desde: string | null;
   hasta: string | null;
@@ -93,6 +104,10 @@ export class ApiAdmin {
 
   rechazarReporte(id: number, motivo?: string): Observable<unknown> {
     return this.http.post(`${this.url}/reportes/${id}/rechazar`, motivo ? { motivo } : {});
+  }
+
+  bitacora(pedidoId: number): Observable<EntradaBitacora[]> {
+    return this.http.get<EntradaBitacora[]>(`${this.url}/pedidos/${pedidoId}/bitacora`);
   }
 
   flujoEconomico(desde?: string, hasta?: string): Observable<FlujoEconomico> {
