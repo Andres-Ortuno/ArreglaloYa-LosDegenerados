@@ -144,6 +144,11 @@
 
                       <p>
                         <strong>Vigente hasta:</strong> {{ po.venceEn | date: 'dd/MM/yyyy HH:mm' }}
+                        ·
+                        <strong class="restante" [class.restante-urgente]="restante(po.venceEn).urgente">
+                          @if (restante(po.venceEn).vencida) { venciendo ahora }
+                          @else { vence en {{ restante(po.venceEn).texto }} }
+                        </strong>
                         @if (po.renovaciones > 0) {
                           · renovada {{ po.renovaciones }} {{ po.renovaciones === 1 ? 'vez' : 'veces' }}
                         }

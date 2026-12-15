@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -18,6 +18,9 @@ import {
 import { ApiSolicitudes } from '../../services/backend/api-solicitudes';
 import { ApiTrabajadores } from '../../services/backend/api-trabajadores';
 import { mensajeDeError } from '../../services/backend/errores';
+import { tiempoRestante, type TiempoRestante } from '../../services/tiempo-restante';
+
+export type FiltroPropuestas = 'todas' | 'vigentes' | 'vencidas';
 
 @Component({
   selector: 'app-panel-trabajador',
@@ -26,7 +29,7 @@ import { mensajeDeError } from '../../services/backend/errores';
   templateUrl: './panel-trabajador.html',
   styleUrl: './panel-trabajador.css'
 })
-export class PanelTrabajador implements OnInit {
+export class PanelTrabajador implements OnInit, OnDestroy {
 
   private readonly trabajadores = inject(ApiTrabajadores);
   private readonly solicitudesApi = inject(ApiSolicitudes);
@@ -84,6 +87,64 @@ export class PanelTrabajador implements OnInit {
     this.cargarPerfil();
     this.cargarSolicitudes();
     this.cargarPostulaciones();
+    this.iniciarReloj();
+  }
+
+  // ------------------------------------------------------------ tiempo restante (se actualiza cada 30 s)
+  ahora: number = Date.now();
+  private reloj: ReturnType<typeof setInterval> | null = null;
+
+  private iniciarReloj(): void {
+    this.reloj = setInterval(() => {
+      this.ahora = Date.now();
+      this.refrescar();
+    }, 30000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.reloj !== null) clearInterval(this.reloj);
+  }
+
+  /** Tiempo que le queda a una propuesta (para mostrarlo en pantalla). */
+  restante(venceEn: string): TiempoRestante {
+    return tiempoRestante(venceEn, this.ahora);
+  }
+
+  // ------------------------------------------------------------ filtro y aviso de propuestas vencidas
+  filtroPropuestas: FiltroPropuestas = 'todas';
+
+  get cantidadVigentes(): number {
+    return this.postulaciones.filter((p) => p.estado === 'enviada').length;
+  }
+
+  get cantidadVencidas(): number {
+    return this.postulaciones.filter((p) => p.estado === 'vencida').length;
+  }
+
+  /** Vencidas que todavía se pueden renovar (las que piden acción del trabajador). */
+  get cantidadRenovables(): number {
+    return this.postulaciones.filter((p) => p.estado === 'vencida' && p.puedeRenovar).length;
+  }
+
+  get postulacionesFiltradas(): MiPostulacion[] {
+    switch (this.filtroPropuestas) {
+      case 'vigentes': return this.postulaciones.filter((p) => p.estado === 'enviada');
+      case 'vencidas': return this.postulaciones.filter((p) => p.estado === 'vencida');
+      default: return this.postulaciones;
+    }
+  }
+
+  elegirFiltro(filtro: FiltroPropuestas): void {
+    this.filtroPropuestas = filtro;
+  }
+
+  /** Botón del aviso: muestra solo las vencidas y baja hasta la lista. */
+  verVencidas(): void {
+    this.filtroPropuestas = 'vencidas';
+    this.refrescar();
+    if (typeof document !== 'undefined') {
+      setTimeout(() => document.getElementById('mis-propuestas')?.scrollIntoView({ behavior: 'smooth' }));
+    }
   }
 
   // ------------------------------------------------------------ carga
