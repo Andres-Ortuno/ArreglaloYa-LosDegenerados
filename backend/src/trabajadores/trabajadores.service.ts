@@ -9,6 +9,7 @@ import { CatalogosService } from '../catalogos/catalogos.service.js';
 import { CuentasService } from '../cuentas/cuentas.service.js';
 import { BuscarTrabajadoresDto } from './dto/buscar-trabajadores.dto.js';
 import { PerfilTrabajadorDto } from './dto/perfil-trabajador.dto.js';
+import { exigirCliente } from '../solicitudes/solicitudes.reglas.js';
 
 /**
  * Lo que ven los clientes (RF-07). Sale de la vista "v_trabajador_publico" del script SQL:
@@ -89,6 +90,25 @@ function perfilPublico(fila: FilaPublica) {
   };
 }
 
+
+const SQL_CATEGORIA_PREFERIDA = `
+  SELECT
+    e.id,
+    e.nombre,
+    COUNT(*) AS contrataciones
+  FROM pedido p
+  JOIN solicitud s ON s.id = p.solicitud_id
+  JOIN especialidad e ON e.id = s.especialidad_id
+  WHERE p.cliente_id = $1
+    AND p.estado = 'finalizado'
+  GROUP BY e.id, e.nombre
+  ORDER BY
+    COUNT(*) DESC,
+    MAX(p.creado_en) DESC,
+    e.id ASC
+  LIMIT 1
+`;
+
 @Injectable()
 export class TrabajadoresService {
   constructor(
@@ -119,6 +139,51 @@ export class TrabajadoresService {
     );
     return filas.map(perfilPublico);
   }
+
+
+  async recomendaciones(clienteId: number) {
+
+  // Verificar que la cuenta tenga el rol de cliente
+  await exigirCliente(this.dataSource, clienteId);
+
+  // Obtener la categoria mas contratada
+  const [categoria] = await this.dataSource.query(
+    SQL_CATEGORIA_PREFERIDA,
+    [clienteId]
+  );
+
+  // Caso en el que no exista historial
+  if (!categoria) {
+    return {
+      categoria: null,
+      recomendaciones: []
+    };
+  }
+
+  // Buscar hasta tres trabajadores de esa especialidad
+  const filas: FilaPublica[] = await this.dataSource.query(
+    SQL_PUBLICO + `
+      WHERE EXISTS (
+        SELECT 1
+        FROM trabajador_especialidad te
+        WHERE te.trabajador_id = v.cuenta_id
+          AND te.especialidad_id = $1
+      )
+      AND v.cuenta_id <> $2
+    ` + ORDEN_PUBLICO + ', v.cuenta_id ASC LIMIT 3',
+    [categoria.id, clienteId]
+  );
+
+  // Devolver el resultado
+  return {
+    categoria: {
+      id: categoria.id,
+      nombre: categoria.nombre,
+      contrataciones: Number(categoria.contrataciones)
+    },
+    recomendaciones: filas.map(perfilPublico)
+  };
+}
 
   async obtenerPublico(id: number) {
     const filas: FilaPublica[] = await this.dataSource.query(
