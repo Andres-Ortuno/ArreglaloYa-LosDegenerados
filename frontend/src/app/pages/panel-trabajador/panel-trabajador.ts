@@ -446,4 +446,23 @@ export class PanelTrabajador implements OnInit, OnDestroy {
     this.mensajePropuestas = texto;
     this.mensajePropuestasCorrecto = correcto;
   }
+  supera24Horas(creadaEn: string): boolean {
+  const fechaCreacion = new Date(creadaEn).getTime();
+  const veinticuatroHoras = 24 * 60 * 60 * 1000;
+
+  return Date.now() - fechaCreacion > veinticuatroHoras;
+  }
+  tiempoTranscurrido(creadaEn: string): string {
+  const fechaCreacion = new Date(creadaEn).getTime();
+  const minutos = Math.floor((Date.now() - fechaCreacion) / 60000);
+  const horas = Math.floor(minutos / 60);
+  const dias = Math.floor(horas / 24);
+  const horasRestantes = horas % 24;
+
+  if (dias > 0) {
+    return `${dias} d ${horasRestantes} h`;
+  }
+
+  return `${horas} h ${minutos % 60} min`;
+ }
 }
