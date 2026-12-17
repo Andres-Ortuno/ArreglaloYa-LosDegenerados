@@ -8,7 +8,9 @@ import type {
   MiPerfilTrabajador,
   OpinionesTrabajador,
   TrabajadorPublico,
+  RecomendacionesCliente
 } from '../../models/backend.models';
+
 
 @Injectable({ providedIn: 'root' })
 export class ApiTrabajadores {
@@ -22,6 +24,12 @@ export class ApiTrabajadores {
     if (filtros.especialidadId) params = params.set('especialidadId', filtros.especialidadId);
     return this.http.get<TrabajadorPublico[]>(this.url, { params });
   }
+
+  recomendaciones(): Observable<RecomendacionesCliente> {
+  return this.http.get<RecomendacionesCliente>(
+    `${this.url}/recomendaciones`
+  );
+}
 
   perfilPublico(id: number): Observable<TrabajadorPublico> {
     return this.http.get<TrabajadorPublico>(`${this.url}/${id}`);

@@ -120,7 +120,112 @@
       </div>
     </div>
   </section>
+@if (rolActual() === 'cliente') {
 
+  <section class="section" id="recomendaciones">
+    <div class="container">
+
+      <div class="section-head">
+        <span class="eyebrow">
+          Recomendaciones personalizadas
+        </span>
+
+        <h2>Servicios recomendados para ti</h2>
+
+        <p>
+          Descubre servicios según tu historial
+          de contrataciones.
+        </p>
+      </div>
+
+      @if (cargandoRecomendaciones()) {
+
+        <p>Cargando recomendaciones...</p>
+
+      } @else if (errorRecomendaciones()) {
+
+        <p>{{ errorRecomendaciones() }}</p>
+
+      } @else if (recomendaciones(); as datos) {
+
+        @if (!datos.categoria) {
+
+          <p>
+            Todavía no tienes trabajos finalizados.
+            Cuando completes una contratación,
+            recibirás recomendaciones personalizadas.
+          </p>
+
+        } @else {
+
+          <p class="categoria-preferida">
+            Categoría preferida:
+            <strong>{{ datos.categoria.nombre }}</strong>
+
+            ({{ datos.categoria.contrataciones }}
+{{ datos.categoria.contrataciones === 1
+    ? 'contratación finalizada'
+    : 'contrataciones finalizadas' }})
+          </p>
+
+          @if (datos.recomendaciones.length === 0) {
+
+            <p>
+              Actualmente no existen trabajadores
+              disponibles para esta categoría.
+            </p>
+
+          } @else {
+
+            <div class="recomendaciones-grid">
+
+              @for (
+                trabajador of datos.recomendaciones;
+                track trabajador.id
+              ) {
+
+                <article class="recomendacion-card">
+
+                  <h3>{{ trabajador.nombre }}</h3>
+
+                  <p>{{ datos.categoria.nombre }}</p>
+
+                  <p>
+                    Zona: {{ trabajador.zona }}
+                  </p>
+
+                  <p>
+                    ⭐ {{ trabajador.calificacionPromedio }}
+                    ({{ trabajador.cantidadOpiniones }}
+                    opiniones)
+                  </p>
+
+                  <a
+                    class="btn"
+                    [routerLink]="[
+                      '/perfil-trabajador',
+                      trabajador.id
+                    ]"
+                  >
+                    Ver perfil
+                  </a>
+
+                </article>
+
+              }
+
+            </div>
+
+          }
+
+        }
+
+      }
+
+    </div>
+  </section>
+
+}
   <!-- SECCIÓN DE SERVICIOS -->
   <section class="section" id="servicios">
     <div class="container">
