@@ -321,3 +321,11 @@ button:disabled, input:disabled {
   background: #1d4ed8;
   color: #ffffff;
 }
+.alerta-atencion {
+  padding: 0.75rem 1rem;
+  border: 1px solid #f0ad4e;
+  border-radius: 8px;
+  background-color: #fff3cd;
+  color: #664d03;
+  font-weight: 600;
+}
