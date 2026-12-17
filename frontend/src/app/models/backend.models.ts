@@ -18,6 +18,17 @@ export interface TrabajadorPublico {
   especialidades: string[];
 }
 
+export interface CategoriaPreferida {
+  id: number;
+  nombre: string;
+  contrataciones: number;
+}
+
+export interface RecomendacionesCliente {
+  categoria: CategoriaPreferida | null;
+  recomendaciones: TrabajadorPublico[];
+}
+
 export type EstadoTrabajador = 'en_revision' | 'activo' | 'suspendido';
 
 export interface MiPerfilTrabajador {

@@ -1,7 +1,19 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import type { OpinionesTrabajador, TrabajadorPublico } from '../../models/backend.models';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  inject
+} from '@angular/core';
+
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+
+import type {
+  OpinionesTrabajador,
+  TrabajadorPublico
+} from '../../models/backend.models';
+
 import { ApiTrabajadores } from '../../services/backend/api-trabajadores';
 import { mensajeDeError } from '../../services/backend/errores';
 
@@ -16,6 +28,7 @@ export class PerfilTrabajador implements OnInit {
 
   private readonly ruta = inject(ActivatedRoute);
   private readonly api = inject(ApiTrabajadores);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   trabajador: TrabajadorPublico | null = null;
   opiniones: OpinionesTrabajador | null = null;
@@ -25,39 +38,65 @@ export class PerfilTrabajador implements OnInit {
   error: string = '';
 
   ngOnInit(): void {
-    // El perfil se pide al backend según el número de la dirección: /perfil-trabajador/:id
-    this.ruta.paramMap.subscribe((params) => this.cargar(Number(params.get('id'))));
+    this.ruta.paramMap.subscribe((params) => {
+      this.cargar(Number(params.get('id')));
+    });
   }
 
   private cargar(id: number): void {
+
     this.cargando = true;
     this.noEncontrado = false;
     this.error = '';
     this.trabajador = null;
     this.opiniones = null;
 
+    // Validar el identificador del trabajador
     if (!Number.isInteger(id) || id <= 0) {
       this.noEncontrado = true;
       this.cargando = false;
+      this.cdr.markForCheck();
       return;
     }
 
-    this.api.perfilPublico(id).subscribe({
-      next: (t) => {
-        this.trabajador = t;
-        this.cargando = false;
-        this.api.opiniones(id).subscribe({ next: (o) => (this.opiniones = o) });
-      },
-      error: (e) => {
-        this.cargando = false;
-        // 404: no existe o todavía no está activo
-        if (e?.status === 404) this.noEncontrado = true;
-        else this.error = mensajeDeError(e);
-      }
-    });
+    // Obtener el perfil del trabajador
+    this.api.perfilPublico(id)
+      .pipe(
+        finalize(() => this.cdr.markForCheck())
+      )
+      .subscribe({
+        next: (t) => {
+          this.trabajador = t;
+          this.cargando = false;
+
+          // Obtener las opiniones del trabajador
+          this.api.opiniones(id)
+            .pipe(
+              finalize(() => this.cdr.markForCheck())
+            )
+            .subscribe({
+              next: (o) => {
+                this.opiniones = o;
+              },
+              error: () => {
+                this.opiniones = null;
+              }
+            });
+        },
+
+        error: (e) => {
+          this.cargando = false;
+
+          if (e?.status === 404) {
+            this.noEncontrado = true;
+          } else {
+            this.error = mensajeDeError(e);
+          }
+        }
+      });
   }
 
-  /** Iniciales del nombre para el círculo del perfil */
+  // Obtener las iniciales del trabajador
   get iniciales(): string {
     return (this.trabajador?.nombre ?? '')
       .trim()

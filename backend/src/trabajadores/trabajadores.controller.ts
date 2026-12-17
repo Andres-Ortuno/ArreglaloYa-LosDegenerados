@@ -34,6 +34,14 @@ export class TrabajadoresController {
     return this.trabajadores.guardarMiPerfil(usuario.id, dto);
   }
 
+
+  /** Recomendaciones personalizadas para el cliente. */
+@Get('recomendaciones')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+recomendaciones(@UsuarioActual() usuario: UsuarioToken) {
+  return this.trabajadores.recomendaciones(usuario.id);
+}
   /** Pública. Pantalla "Perfil del trabajador". */
   @Get(':id')
   obtener(@Param('id', ParseIntPipe) id: number) {
