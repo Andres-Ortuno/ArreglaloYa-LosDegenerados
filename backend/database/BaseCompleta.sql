@@ -139,6 +139,7 @@ CREATE TABLE documento (
 -- 4. SOLICITUDES, POSTULACIONES Y PEDIDOS
 -- ---------------------------------------------------------------------
 CREATE TABLE solicitud (
+    urgente BOOLEAN NOT NULL DEFAULT FALSE,
     id                SERIAL PRIMARY KEY,
     cliente_id        INT NOT NULL REFERENCES cliente(cuenta_id),
     especialidad_id   INT NOT NULL REFERENCES especialidad(id),
