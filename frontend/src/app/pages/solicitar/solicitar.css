@@ -176,3 +176,19 @@ h1 {
   cursor: pointer;
   font-size: 14px;
 }
+
+.urgencia {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: white;
+  color: #19324b;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+.urgencia.activa { background: #fff7ed; border-color: #c2410c; }
+.urgencia input { width: 18px; height: 18px; flex: none; accent-color: #b43e09; }
+.urgencia small { display: block; margin-top: 4px; line-height: 1.5; }

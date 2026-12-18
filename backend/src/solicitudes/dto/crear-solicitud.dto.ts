@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsInt,
   IsISO8601,
   IsNotEmpty,
@@ -27,6 +28,11 @@ export class HorarioDto {
 }
 
 export class CrearSolicitudDto {
+  @ApiPropertyOptional({ default: false, description: 'Añade un 15 % al monto del trabajo' })
+  @IsOptional()
+  @IsBoolean()
+  urgente?: boolean;
+
   @ApiProperty({ example: 1, description: 'GET /api/especialidades' })
   @IsInt()
   especialidadId: number;

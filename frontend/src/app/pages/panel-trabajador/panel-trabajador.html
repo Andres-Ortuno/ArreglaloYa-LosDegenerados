@@ -196,7 +196,7 @@
           <article class="solicitud-item">
 
             <span class="etiqueta">
-              {{ solicitud.especialidad }}
+              {{ solicitud.especialidad }} @if (solicitud.urgente) { · Urgente (+15 %) }
             </span>
 
             <h3>Solicitud N.º {{ solicitud.id }}</h3>
@@ -279,7 +279,7 @@
         <div class="campo">
 
           <label for="monto">
-            Monto propuesto (Bs) *
+            Monto base del trabajo (Bs) *
           </label>
 
           <input
@@ -294,6 +294,11 @@
             placeholder="Ejemplo: 150"
           />
 
+          @if (solicitudSeleccionada?.urgente) {
+            <p aria-live="polite">Urgente · Se añadirá un 15 % automático.
+              @if (monto && monto > 0) { Total del trabajo: Bs {{ totalUrgente(monto) }} }
+            </p>
+          }
           @if (
             campoMonto.invalid &&
             (campoMonto.touched || formularioPropuesta.submitted)
@@ -455,7 +460,8 @@
           <p>{{ post.descripcion }}</p>
 
           <p>
-            <strong>Monto:</strong> Bs {{ post.monto }}
+            <strong>Monto:</strong> Bs {{ post.monto.toFixed(2) }}
+            @if (post.urgente) { · Base Bs {{ post.montoBase.toFixed(2) }} + urgencia Bs {{ post.recargoUrgencia.toFixed(2) }} }
             · {{ post.tipoTrabajo === 'visita' ? 'con visita' : 'por fotos' }}
             · {{ post.incluyeMateriales ? 'con materiales' : 'sin materiales' }}
           </p>
@@ -507,14 +513,14 @@
                 </div>
 
                 <div class="campo">
-                  <label [for]="'monto-renovacion-' + post.id">Nuevo monto en Bs (opcional)</label>
+                  <label [for]="'monto-renovacion-' + post.id">Nuevo monto base en Bs (opcional)</label>
                   <input
                     [id]="'monto-renovacion-' + post.id"
                     type="number"
                     min="0"
                     step="0.01"
                     [(ngModel)]="montoRenovacion[post.id]"
-                    [placeholder]="'Actual: ' + post.monto"
+                    [placeholder]="'Base actual: ' + post.montoBase"
                   />
                 </div>
 

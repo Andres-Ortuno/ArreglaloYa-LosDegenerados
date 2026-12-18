@@ -87,6 +87,7 @@ export class PedidosService {
       miRol: esCliente ? 'cliente' : 'trabajador',
       cliente: p.cliente,
       trabajador: p.trabajador,
+      urgente: p.urgente,
       solicitudId: p.solicitudId,
       descripcion: p.descripcion,
       ubicacion: p.ubicacion,

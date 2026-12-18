@@ -61,6 +61,14 @@
 
         </div>
 
+        <label class="urgencia" [class.activa]="urgente">
+          <input type="checkbox" name="urgente" [(ngModel)]="urgente" />
+          <span><strong>Atención urgente (+15 %)</strong>
+            <small>Se suma el 15 % al precio que proponga el trabajador.
+              Por ejemplo, Bs 100 pasan a Bs 115. La visita se cobra aparte.</small>
+          </span>
+        </label>
+
         <!-- DESCRIPCIÓN -->
         <div class="campo">
 
