@@ -155,6 +155,11 @@ export const SQL_NOTIFICAR_POSTULACION = `
         WHERE s.id = $1 AND c.id = $2`;
 
 // ---------------------------------------------------------------- elegir postulación (RF-25)
+/** Solo cuentan los pedidos finalizados del cliente autenticado. */
+export const SQL_SERVICIOS_FINALIZADOS = `
+  SELECT count(*)::int AS cantidad FROM pedido
+   WHERE cliente_id = $1 AND estado = 'finalizado'`;
+
 export const SQL_BLOQUEAR_SOLICITUD = `
   SELECT id, cliente_id AS "clienteId", estado FROM solicitud WHERE id = $1 FOR UPDATE`;
 
@@ -176,11 +181,12 @@ export const SQL_HORARIO_DE_SOLICITUD = `
 /** El pedido nace «Bajo revisión» (estado por defecto de la tabla, RF-25). */
 export const SQL_INSERT_PEDIDO = `
   INSERT INTO pedido (solicitud_id, postulacion_id, cliente_id, trabajador_id,
-                      monto_vigente, horario_inicio, horario_fin, margen_minutos)
-       SELECT $1, $2, s.cliente_id, $3, $4::numeric, h.inicio, h.fin, $5::smallint
+                      monto_vigente, horario_inicio, horario_fin, margen_minutos, descuento_fidelidad_pct)
+       SELECT $1, $2, s.cliente_id, $3, $4::numeric, h.inicio, h.fin, $5::smallint, $7::smallint
          FROM solicitud s, solicitud_horario h
         WHERE s.id = $1 AND h.id = $6
     RETURNING id, estado, monto_vigente AS "montoVigente",
+              descuento_fidelidad_pct AS "descuentoFidelidadPct",
               horario_inicio AS "horarioInicio", horario_fin AS "horarioFin"`;
 
 export const SQL_MARCAR_POSTULACIONES = `

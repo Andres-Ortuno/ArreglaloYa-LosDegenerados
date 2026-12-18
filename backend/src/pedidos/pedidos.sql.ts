@@ -13,6 +13,7 @@ export const SQL_CONFIGURACION = `SELECT clave, valor FROM configuracion`;
 // ---------------------------------------------------------------- consultas
 export const SQL_MIS_PEDIDOS = `
   SELECT p.id, p.estado, p.monto_vigente AS "montoVigente",
+         p.descuento_fidelidad_pct AS "descuentoFidelidadPct",
          p.horario_inicio AS "horarioInicio", p.horario_fin AS "horarioFin",
          CASE WHEN p.cliente_id = $1 THEN 'cliente' ELSE 'trabajador' END AS "miRol",
          CASE WHEN p.cliente_id = $1 THEN ct.nombre ELSE cc.nombre END   AS "contraparte",
@@ -31,6 +32,7 @@ export const SQL_MIS_PEDIDOS = `
 /** Detalle para las dos partes (RF-09). Nunca incluye teléfono ni documentos de la otra parte. */
 export const SQL_PEDIDO_DETALLE = `
   SELECT p.id, p.estado, p.monto_vigente AS "montoVigente",
+         p.descuento_fidelidad_pct AS "descuentoFidelidadPct",
          p.horario_inicio AS "horarioInicio", p.horario_fin AS "horarioFin",
          p.comision_monto AS "comisionMonto", p.motivo_cancelacion AS "motivoCancelacion",
          p.cliente_id AS "clienteId", p.trabajador_id AS "trabajadorId",
@@ -68,6 +70,7 @@ export const SQL_CAMBIOS_DE_PEDIDO = `
 export const SQL_BLOQUEAR_PEDIDO = `
   SELECT p.id, p.estado, p.cliente_id AS "clienteId", p.trabajador_id AS "trabajadorId",
          p.monto_vigente AS "montoVigente",
+         p.descuento_fidelidad_pct AS "descuentoFidelidadPct",
          ((now() AT TIME ZONE 'America/La_Paz') > p.horario_inicio + make_interval(mins => p.margen_minutos))
            AS "horarioVencido",
          po.tipo_trabajo AS "tipoTrabajo", po.costo_visita AS "costoVisita",

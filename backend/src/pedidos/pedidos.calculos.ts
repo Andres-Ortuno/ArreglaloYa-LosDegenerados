@@ -7,6 +7,17 @@ export function redondear2(valor: number): number {
   return Math.round((valor + Number.EPSILON) * 100) / 100;
 }
 
+/** Fidelidad: el sexto servicio y posteriores tienen 10 % de descuento. */
+export function porcentajeFidelidad(serviciosFinalizados: number): number {
+  return serviciosFinalizados >= 5 ? 10 : 0;
+}
+
+/** Calcula el precio final en centavos, sin acumular descuentos. */
+export function aplicarDescuentoFidelidad(monto: number, porcentaje: number): number {
+  const centavos = Math.round(monto * 100);
+  return Math.round((centavos * (100 - porcentaje)) / 100) / 100;
+}
+
 /**
  * RN-04 / RF-11: anticipo = el mayor entre el porcentaje del monto (25 %) y el mínimo del trabajador.
  * Nunca supera el monto del trabajo.

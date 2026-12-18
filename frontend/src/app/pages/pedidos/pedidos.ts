@@ -161,7 +161,9 @@ export class Pedidos implements OnInit, OnDestroy {
         this.cargarLista();
         this.abierto = pedido.pedidoId;
         this.recargarDetalle(pedido.pedidoId);
-        this.avisar('Elegiste la propuesta. Paga el anticipo para aprobar el pedido.', true);
+        this.avisar(pedido.descuentoFidelidadPct > 0
+          ? 'Descuento por fidelidad del 10% aplicado. Paga el anticipo para aprobar el pedido.'
+          : 'Elegiste la propuesta. Paga el anticipo para aprobar el pedido.', true);
       },
       error: (e) => {
         this.ocupado = false;

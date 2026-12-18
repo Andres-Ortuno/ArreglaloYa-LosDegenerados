@@ -90,6 +90,7 @@ export interface MiSolicitud {
 }
 
 export interface PostulacionRecibida {
+  montoConDescuento: number;
   id: number;
   trabajadorId: number;
   trabajador: string;
@@ -110,6 +111,7 @@ export interface PostulacionRecibida {
 }
 
 export interface DetalleSolicitud {
+  descuentoFidelidadPct: number;
   id: number;
   clienteId: number;
   descripcion: string;
@@ -192,6 +194,7 @@ export interface ElegirPostulacion {
 }
 
 export interface PedidoNuevo {
+  descuentoFidelidadPct: number;
   pedidoId: number;
   estado: EstadoPedido;
   trabajadorId: number;
@@ -214,6 +217,7 @@ export const ETIQUETA_ESTADO_PEDIDO: Record<EstadoPedido, string> = {
 };
 
 export interface PedidoResumen {
+  descuentoFidelidadPct: number;
   id: number;
   estado: EstadoPedido;
   montoVigente: number;
@@ -251,6 +255,7 @@ export interface CambioMonto {
 }
 
 export interface PedidoDetalle {
+  descuentoFidelidadPct: number;
   id: number;
   estado: EstadoPedido;
   miRol: 'cliente' | 'trabajador';

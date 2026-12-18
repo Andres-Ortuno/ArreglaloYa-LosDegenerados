@@ -116,6 +116,9 @@
                   <section class="propuesta-recibida">
 
                     <h3>{{ po.trabajador }} · Bs {{ po.monto }}</h3>
+                    @if (ds.descuentoFidelidadPct > 0) {
+                      <p><strong>Descuento por fidelidad ({{ ds.descuentoFidelidadPct }}%): total Bs {{ po.montoConDescuento }}</strong></p>
+                    }
 
                     <p>
                       {{ po.tipoTrabajo === 'visita' ? 'Con visita' : 'Por fotos' }}
@@ -260,6 +263,9 @@
             <p>
               <strong>Monto:</strong>
               Bs {{ pedido.montoVigente }}
+              @if (pedido.descuentoFidelidadPct > 0) {
+                <span> · Descuento por fidelidad {{ pedido.descuentoFidelidadPct }}% aplicado</span>
+              }
             </p>
 
           </div>
@@ -402,7 +408,10 @@
                   <div class="calificacion">
                     <h3>Proponer otro monto</h3>
 
-                    <label for="monto-nuevo-{{ d.id }}">Nuevo monto (Bs)</label>
+                    <label for="monto-nuevo-{{ d.id }}">Nuevo monto (Bs){{ d.descuentoFidelidadPct > 0 ? ' antes del descuento' : '' }}</label>
+                    @if (d.descuentoFidelidadPct > 0) {
+                      <p class="nota">Se aplicará automáticamente el descuento por fidelidad de {{ d.descuentoFidelidadPct }}% al nuevo monto.</p>
+                    }
                     <input id="monto-nuevo-{{ d.id }}" name="montoNuevo" type="number" min="1" [(ngModel)]="montoNuevo" />
 
                     <label for="motivo-cambio-{{ d.id }}">Motivo (obligatorio)</label>
