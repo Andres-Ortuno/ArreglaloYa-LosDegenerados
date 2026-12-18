@@ -53,6 +53,7 @@ export interface HorarioSolicitud {
 }
 
 export interface CrearSolicitud {
+  urgente?: boolean;
   especialidadId: number;
   zonaId: number;
   descripcion: string;
@@ -67,6 +68,7 @@ export interface CrearSolicitud {
 export type EstadoSolicitud = 'pendiente' | 'asignada' | 'cancelada';
 
 export interface SolicitudCreada {
+  urgente?: boolean;
   id: number;
   estado: EstadoSolicitud;
   creadaEn: string;
@@ -77,6 +79,7 @@ export interface SolicitudCreada {
 }
 
 export interface MiSolicitud {
+  urgente?: boolean;
   id: number;
   descripcion: string;
   ubicacion: string;
@@ -90,6 +93,8 @@ export interface MiSolicitud {
 }
 
 export interface PostulacionRecibida {
+  montoBase: number;
+  recargoUrgencia: number;
   id: number;
   trabajadorId: number;
   trabajador: string;
@@ -110,6 +115,7 @@ export interface PostulacionRecibida {
 }
 
 export interface DetalleSolicitud {
+  urgente?: boolean;
   id: number;
   clienteId: number;
   descripcion: string;
@@ -127,6 +133,7 @@ export interface DetalleSolicitud {
 }
 
 export interface SolicitudDisponible {
+  urgente?: boolean;
   id: number;
   descripcion: string;
   ubicacion: string;
@@ -166,6 +173,9 @@ export interface RenovarPostulacion {
 }
 
 export interface MiPostulacion {
+  montoBase: number;
+  recargoUrgencia: number;
+  urgente?: boolean;
   id: number;
   solicitudId: number;
   monto: number;
@@ -214,6 +224,7 @@ export const ETIQUETA_ESTADO_PEDIDO: Record<EstadoPedido, string> = {
 };
 
 export interface PedidoResumen {
+  urgente?: boolean;
   id: number;
   estado: EstadoPedido;
   montoVigente: number;

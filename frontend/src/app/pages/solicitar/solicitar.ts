@@ -39,6 +39,7 @@ export class Solicitar implements OnInit {
   ubicacion: string = '';
   fotoUrl: string = '';
 
+  urgente = false;
   horarios: HorarioForm[] = [{ fecha: '', horaInicio: '', horaFin: '' }];
   readonly maxHorarios = MAX_HORARIOS;
 
@@ -127,6 +128,7 @@ export class Solicitar implements OnInit {
 
     this.enviando = true;
     this.solicitudes.crear({
+      urgente: this.urgente,
       especialidadId: Number(this.especialidad),
       zonaId: Number(this.zona),
       descripcion,
@@ -143,6 +145,7 @@ export class Solicitar implements OnInit {
         this.creada = solicitud;
         this.mensaje = solicitud.mensaje;
         formulario.resetForm();
+        this.urgente = false;
         this.especialidad = '';
         this.zona = '';
         this.horarios = [{ fecha: '', horaInicio: '', horaFin: '' }];
