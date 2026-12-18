@@ -194,7 +194,12 @@
         @for (solicitud of solicitudes; track solicitud.id) {
 
           <article class="solicitud-item">
-
+            @if (supera24Horas(solicitud.creadaEn)) {
+              <p class="alerta-atencion" role="alert">
+             ⚠️ Pendiente de atención hace más de 24 horas.
+              Tiempo transcurrido: {{ tiempoTranscurrido(solicitud.creadaEn) }}
+              </p>
+            }
             <span class="etiqueta">
               {{ solicitud.especialidad }}
             </span>
