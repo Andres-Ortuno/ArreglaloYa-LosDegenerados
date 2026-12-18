@@ -1,8 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import type { Especialidad, SolicitudCreada, Zona } from '../../models/backend.models';
+import type { Especialidad, SolicitudCreada, SolicitudDuplicada, Zona } from '../../models/backend.models';
 import { ApiCatalogos } from '../../services/backend/api-catalogos';
 import { ApiSolicitudes } from '../../services/backend/api-solicitudes';
 import { mensajeDeError } from '../../services/backend/errores';
@@ -27,6 +27,7 @@ export class Solicitar implements OnInit {
 
   private readonly catalogos = inject(ApiCatalogos);
   private readonly solicitudes = inject(ApiSolicitudes);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   // Listas que llegan del backend
   zonas: Zona[] = [];
@@ -42,6 +43,10 @@ export class Solicitar implements OnInit {
   horarios: HorarioForm[] = [{ fecha: '', horaInicio: '', horaFin: '' }];
   readonly maxHorarios = MAX_HORARIOS;
 
+  /** Si el cliente ya tiene una solicitud activa de la especialidad elegida (null = no se sabe o no hay). */
+  duplicada: SolicitudDuplicada | null = null;
+  verificandoDuplicada: boolean = false;
+
   mensaje: string = '';
   enviando: boolean = false;
   creada: SolicitudCreada | null = null;
@@ -49,6 +54,31 @@ export class Solicitar implements OnInit {
   ngOnInit(): void {
     this.catalogos.zonas().subscribe({ next: (l) => (this.zonas = l), error: (e) => (this.mensaje = mensajeDeError(e)) });
     this.catalogos.especialidades().subscribe({ next: (l) => (this.especialidades = l), error: (e) => (this.mensaje = mensajeDeError(e)) });
+  }
+
+  /**
+   * Al elegir una especialidad se pregunta al backend si ya hay una solicitud activa de ese servicio.
+   * Si la consulta falla, no se bloquea nada: el backend vuelve a validar al enviar.
+   */
+  cambiarEspecialidad(valor: string): void {
+    this.especialidad = valor;
+    this.duplicada = null;
+    this.verificandoDuplicada = false;
+    if (!valor) return;
+
+    this.verificandoDuplicada = true;
+    this.solicitudes.verificarDuplicada(Number(valor)).subscribe({
+      next: (r) => {
+        // Si el cliente ya cambió de especialidad, esta respuesta ya no sirve
+        if (this.especialidad === valor) this.duplicada = r.duplicada ? r : null;
+        this.verificandoDuplicada = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.verificandoDuplicada = false;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   /** Hoy en formato AAAA-MM-DD (hora local), para no permitir fechas pasadas */
@@ -90,6 +120,12 @@ export class Solicitar implements OnInit {
     // Limpiar mensajes anteriores
     this.mensaje = '';
     this.creada = null;
+
+    // Ya hay una solicitud activa de este servicio: no se envía (el backend también lo rechaza con 409)
+    if (this.duplicada?.duplicada) {
+      this.mensaje = this.duplicada.mensaje ?? 'Ya tienes una solicitud activa para esta especialidad.';
+      return;
+    }
 
     const descripcion = this.descripcion.trim();
     const ubicacion = this.ubicacion.trim();
@@ -144,12 +180,17 @@ export class Solicitar implements OnInit {
         this.mensaje = solicitud.mensaje;
         formulario.resetForm();
         this.especialidad = '';
+        this.duplicada = null;
         this.zona = '';
         this.horarios = [{ fecha: '', horaInicio: '', horaFin: '' }];
+        this.cdr.markForCheck();
       },
       error: (e) => {
         this.enviando = false;
         this.mensaje = mensajeDeError(e, 'No se pudo crear la solicitud. Inténtalo de nuevo.');
+        // Si el backend dice que ya existe una activa (409), se vuelve a consultar para mostrar el aviso
+        if (e?.status === 409 && this.especialidad) this.cambiarEspecialidad(this.especialidad);
+        this.cdr.markForCheck();
       }
     });
   }

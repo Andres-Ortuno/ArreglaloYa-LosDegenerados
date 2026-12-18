@@ -76,6 +76,22 @@ export interface SolicitudCreada {
   mensaje: string;
 }
 
+/** Respuesta de GET /solicitudes/duplicada: ¿ya tengo una solicitud activa de esta especialidad? */
+export interface SolicitudDuplicada {
+  duplicada: boolean;
+  /** Texto listo para mostrar al cliente (solo si duplicada es true). */
+  mensaje?: string;
+  solicitud?: {
+    id: number;
+    estado: EstadoSolicitud;
+    especialidad: string;
+    creadaEn: string;
+    /** Si la solicitud ya tiene pedido en curso. */
+    pedidoId: number | null;
+    estadoPedido: string | null;
+  };
+}
+
 export interface MiSolicitud {
   id: number;
   descripcion: string;

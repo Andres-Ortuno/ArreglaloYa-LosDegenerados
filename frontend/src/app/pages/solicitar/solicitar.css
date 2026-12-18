@@ -176,3 +176,22 @@ h1 {
   cursor: pointer;
   font-size: 14px;
 }
+
+/* ---- Aviso de solicitud duplicada (misma especialidad ya activa) ---- */
+.aviso-duplicada {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border: 1px solid #f59e0b;
+  border-left-width: 6px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #78350f;
+}
+
+.aviso-duplicada p {
+  margin: 6px 0;
+}
+
+.aviso-duplicada a {
+  font-weight: 600;
+}

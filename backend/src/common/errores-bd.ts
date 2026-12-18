@@ -15,6 +15,8 @@ export function traducirErrorBd(error: unknown): unknown {
   switch (e.code) {
     case 'P0001': // RAISE EXCEPTION de un trigger (ej.: límite semanal de solicitudes, RF-06)
       return new BadRequestException(e.message);
+    case 'AY409': // solicitud duplicada (trigger tg_solicitud_sin_duplicados, migración 003)
+      return new ConflictException(e.message);
     case '23P01': // restricción de exclusión: cruce de horarios del trabajador (RF-14)
       return new ConflictException('El trabajador ya tiene un pedido en ese horario');
     case '23505': // valor repetido

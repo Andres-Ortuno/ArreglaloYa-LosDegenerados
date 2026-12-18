@@ -9,7 +9,14 @@ import { DataSource } from 'typeorm';
 import { traducirErrorBd } from '../common/errores-bd.js';
 import { CrearSolicitudDto } from './dto/crear-solicitud.dto.js';
 import { ElegirPostulacionDto } from './dto/elegir-postulacion.dto.js';
-import { exigirCliente, exigirTrabajadorActivo, num } from './solicitudes.reglas.js';
+import {
+  buscarSolicitudActiva,
+  exigirCliente,
+  exigirSinDuplicada,
+  exigirTrabajadorActivo,
+  mensajeDuplicada,
+  num,
+} from './solicitudes.reglas.js';
 import {
   SQL_BITACORA_PEDIDO_NUEVO,
   SQL_BLOQUEAR_SOLICITUD,
@@ -39,6 +46,9 @@ export class SolicitudesService {
   /** RF-05, RF-06, RF-16, CU-01: el cliente publica un problema. Queda «pendiente». */
   async crear(clienteId: number, dto: CrearSolicitudDto) {
     await exigirCliente(this.dataSource, clienteId);
+    // Un servicio (especialidad) no se pide dos veces mientras haya una solicitud activa (409).
+    // El trigger tg_solicitud_sin_duplicados lo vuelve a comprobar en la base de datos.
+    await exigirSinDuplicada(this.dataSource, clienteId, dto.especialidadId);
 
     const inicios = dto.horarios.map((h) => h.inicio);
     const fines = dto.horarios.map((h) => h.fin);
@@ -84,6 +94,28 @@ export class SolicitudesService {
     } catch (error) {
       throw traducirErrorBd(error);
     }
+  }
+
+  /**
+   * Antes de llenar el formulario: ¿ya tengo una solicitud activa de esta especialidad?
+   * Si no hay ninguna, devuelve { duplicada: false }.
+   */
+  async verificarDuplicada(clienteId: number, especialidadId: number) {
+    await exigirCliente(this.dataSource, clienteId);
+    const activa = await buscarSolicitudActiva(this.dataSource, clienteId, especialidadId);
+    if (!activa) return { duplicada: false };
+    return {
+      duplicada: true,
+      mensaje: mensajeDuplicada(activa),
+      solicitud: {
+        id: activa.id,
+        estado: activa.estado,
+        especialidad: activa.especialidad,
+        creadaEn: activa.creadaEn,
+        pedidoId: activa.pedidoId,
+        estadoPedido: activa.estadoPedido,
+      },
+    };
   }
 
   async misSolicitudes(clienteId: number) {
