@@ -1,3 +1,4 @@
+import { tarifa } from './tarifa.js';
 import {
   BadRequestException,
   ConflictException,
@@ -70,7 +71,7 @@ export class PostulacionesService {
         await manager.query(SQL_NOTIFICAR_POSTULACION, [solicitudId, trabajadorId]);
         return nueva;
       });
-      return { ...postulacion, solicitudId, ...dto };
+      return { ...postulacion, solicitudId, ...dto, ...tarifa(dto.monto, s.urgente) };
     } catch (error) {
       if ((error as { code?: string }).code === '23505') {
         // UNIQUE (solicitud_id, trabajador_id)
@@ -105,7 +106,7 @@ export class PostulacionesService {
         ]);
         // RF-17: el cliente se entera de que la propuesta volvió a estar disponible
         await manager.query(SQL_NOTIFICAR_RENOVACION, [p.solicitudId, trabajadorId]);
-        return { ...renovada, solicitudId: p.solicitudId, monto: num(renovada.monto) };
+        return { ...renovada, solicitudId: p.solicitudId, ...tarifa(renovada.monto, p.urgente) };
       });
     } catch (error) {
       throw traducirErrorBd(error);
@@ -117,7 +118,7 @@ export class PostulacionesService {
     const filas: any[] = await this.dataSource.query(SQL_MIS_POSTULACIONES, [trabajadorId]);
     return filas.map((f) => ({
       ...f,
-      monto: num(f.monto),
+      ...tarifa(f.monto, f.urgente),
       costoVisita: num(f.costoVisita),
     }));
   }

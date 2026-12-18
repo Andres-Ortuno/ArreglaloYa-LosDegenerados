@@ -1,3 +1,4 @@
+import { tarifa } from './tarifa.js';
 import {
   BadRequestException,
   ConflictException,
@@ -61,6 +62,7 @@ export class SolicitudesService {
           dto.ubicacion.trim(),
           dto.latitud ?? null,
           dto.longitud ?? null,
+          dto.urgente ?? false,
         ]);
         if (dto.fotos?.length) await manager.query(SQL_INSERT_FOTOS, [nueva.id, dto.fotos]);
         await manager.query(SQL_INSERT_HORARIOS, [nueva.id, inicios, fines]);
@@ -105,7 +107,7 @@ export class SolicitudesService {
       longitud: num(solicitud.longitud),
       postulaciones: postulaciones.map((p) => ({
         ...p,
-        monto: num(p.monto),
+        ...tarifa(p.monto, solicitud.urgente),
         costoVisita: num(p.costoVisita),
         calificacionPromedio: num(p.calificacionPromedio),
         cantidadOpiniones: num(p.cantidadOpiniones),
@@ -175,7 +177,7 @@ export class SolicitudesService {
           solicitudId,
           p.id,
           p.trabajadorId,
-          p.monto,
+          tarifa(p.monto, s.urgente).monto,
           p.margenMinutos,
           dto.horarioId,
         ]);

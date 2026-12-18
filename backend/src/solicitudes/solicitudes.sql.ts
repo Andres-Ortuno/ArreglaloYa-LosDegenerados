@@ -25,9 +25,9 @@ export const SQL_VALIDAR_HORARIOS = `
     FROM unnest($1::timestamp[], $2::timestamp[]) AS x(inicio, fin)`;
 
 export const SQL_INSERT_SOLICITUD = `
-  INSERT INTO solicitud (cliente_id, especialidad_id, zona_id, descripcion, ubicacion, latitud, longitud)
-       VALUES ($1, $2, $3, $4, $5, $6::numeric, $7::numeric)
-    RETURNING id, estado, creada_en AS "creadaEn", vence_en AS "venceEn"`;
+  INSERT INTO solicitud (cliente_id, especialidad_id, zona_id, descripcion, ubicacion, latitud, longitud, urgente)
+       VALUES ($1, $2, $3, $4, $5, $6::numeric, $7::numeric, $8::boolean)
+    RETURNING id, urgente, estado, creada_en AS "creadaEn", vence_en AS "venceEn"`;
 
 export const SQL_INSERT_FOTOS = `
   INSERT INTO solicitud_foto (solicitud_id, url) SELECT $1, unnest($2::text[])`;
@@ -50,7 +50,7 @@ export const SQL_HAY_TRABAJADORES = `
 
 // ---------------------------------------------------------------- consultas del cliente
 export const SQL_MIS_SOLICITUDES = `
-  SELECT s.id, s.descripcion, s.ubicacion, s.estado,
+  SELECT s.id, s.urgente, s.descripcion, s.ubicacion, s.estado,
          s.creada_en AS "creadaEn", s.vence_en AS "venceEn",
          e.nombre AS especialidad, z.nombre AS zona,
          (SELECT count(*) FROM postulacion p
@@ -64,7 +64,7 @@ export const SQL_MIS_SOLICITUDES = `
    ORDER BY s.creada_en DESC`;
 
 export const SQL_SOLICITUD_DETALLE = `
-  SELECT s.id, s.cliente_id AS "clienteId", s.descripcion, s.ubicacion, s.latitud, s.longitud, s.estado,
+  SELECT s.id, s.urgente, s.cliente_id AS "clienteId", s.descripcion, s.ubicacion, s.latitud, s.longitud, s.estado,
          s.creada_en AS "creadaEn", s.vence_en AS "venceEn",
          e.nombre AS especialidad, z.nombre AS zona,
          COALESCE((SELECT json_agg(f.url ORDER BY f.id)
@@ -97,7 +97,7 @@ export const SQL_POSTULACIONES_DE_SOLICITUD = `
 // ---------------------------------------------------------------- consultas del trabajador (CU-04, RF-16)
 /** Solicitudes pendientes de su zona y especialidad, la más antigua primero (cola por antigüedad). */
 export const SQL_DISPONIBLES = `
-  SELECT s.id, e.nombre AS especialidad, z.nombre AS zona, s.descripcion, s.ubicacion,
+  SELECT s.id, s.urgente, e.nombre AS especialidad, z.nombre AS zona, s.descripcion, s.ubicacion,
          s.creada_en AS "creadaEn", s.vence_en AS "venceEn",
          COALESCE((SELECT json_agg(f.url ORDER BY f.id)
                      FROM solicitud_foto f WHERE f.solicitud_id = s.id), '[]'::json) AS fotos,
@@ -116,7 +116,7 @@ export const SQL_DISPONIBLES = `
    ORDER BY s.creada_en ASC`;
 
 export const SQL_MIS_POSTULACIONES = `
-  SELECT p.id, p.solicitud_id AS "solicitudId", p.monto, p.tipo_trabajo AS "tipoTrabajo",
+  SELECT p.id, s.urgente, p.solicitud_id AS "solicitudId", p.monto, p.tipo_trabajo AS "tipoTrabajo",
          p.costo_visita AS "costoVisita", p.incluye_materiales AS "incluyeMateriales",
          CASE WHEN p.estado = 'enviada' AND p.vence_en <= now() THEN 'vencida' ELSE p.estado::text END AS estado,
          p.creada_en AS "creadaEn", p.vence_en AS "venceEn", p.renovaciones,
@@ -133,7 +133,7 @@ export const SQL_MIS_POSTULACIONES = `
 
 // ---------------------------------------------------------------- postularse (RF-08)
 export const SQL_SOLICITUD_PARA_POSTULAR = `
-  SELECT s.id, s.cliente_id AS "clienteId", s.estado, s.zona_id AS "zonaId",
+  SELECT s.id, s.urgente, s.cliente_id AS "clienteId", s.estado, s.zona_id AS "zonaId",
          s.especialidad_id AS "especialidadId", (s.vence_en <= now()) AS vencida
     FROM solicitud s WHERE s.id = $1`;
 
@@ -156,7 +156,7 @@ export const SQL_NOTIFICAR_POSTULACION = `
 
 // ---------------------------------------------------------------- elegir postulación (RF-25)
 export const SQL_BLOQUEAR_SOLICITUD = `
-  SELECT id, cliente_id AS "clienteId", estado FROM solicitud WHERE id = $1 FOR UPDATE`;
+  SELECT id, urgente, cliente_id AS "clienteId", estado FROM solicitud WHERE id = $1 FOR UPDATE`;
 
 export const SQL_POSTULACION_A_ELEGIR = `
   SELECT p.id, p.trabajador_id AS "trabajadorId", p.monto,
@@ -240,7 +240,7 @@ export const SQL_VENCER_POSTULACIONES = `
 
 /** Bloquea la postulación mientras se renueva, con los datos de su solicitud. */
 export const SQL_POSTULACION_A_RENOVAR = `
-  SELECT p.id, p.trabajador_id AS "trabajadorId", p.solicitud_id AS "solicitudId",
+  SELECT p.id, s.urgente, p.trabajador_id AS "trabajadorId", p.solicitud_id AS "solicitudId",
          p.estado::text AS estado, p.renovaciones,
          (p.estado = 'vencida' OR p.vence_en <= now()) AS vencida,
          s.estado::text AS "estadoSolicitud", (s.vence_en <= now()) AS "solicitudVencida",
