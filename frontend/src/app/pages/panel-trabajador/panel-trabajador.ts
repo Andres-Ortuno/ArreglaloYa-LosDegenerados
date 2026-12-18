@@ -311,6 +311,11 @@ export class PanelTrabajador implements OnInit, OnDestroy {
     this.mensajePostulacion = '';
   }
 
+  totalUrgente(base: number): string {
+    const centavos = Math.round(base * 100);
+    return ((centavos + Math.round(centavos * 15 / 100)) / 100).toFixed(2);
+  }
+
   get solicitudSeleccionada(): SolicitudDisponible | null {
     return this.solicitudes.find((s) => s.id === this.solicitudSeleccionadaId) ?? null;
   }

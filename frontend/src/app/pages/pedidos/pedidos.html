@@ -81,7 +81,7 @@
             </div>
 
             <div class="pedido-datos">
-              <p><strong>Especialidad:</strong> {{ sol.especialidad }}</p>
+              <p><strong>Especialidad:</strong> {{ sol.especialidad }} @if (sol.urgente) { · Urgente (+15 %) }</p>
               <p><strong>Zona:</strong> {{ sol.zona }}</p>
               <p><strong>Vence:</strong> {{ sol.venceEn | date: 'dd/MM/yyyy' }}</p>
             </div>
@@ -115,7 +115,10 @@
 
                   <section class="propuesta-recibida">
 
-                    <h3>{{ po.trabajador }} · Bs {{ po.monto }}</h3>
+                    <h3>{{ po.trabajador }} · Bs {{ po.monto.toFixed(2) }}</h3>
+                    @if (sol.urgente) {
+                      <p>Base Bs {{ po.montoBase.toFixed(2) }} + urgencia (15 %) Bs {{ po.recargoUrgencia.toFixed(2) }}</p>
+                    }
 
                     <p>
                       {{ po.tipoTrabajo === 'visita' ? 'Con visita' : 'Por fotos' }}
@@ -239,7 +242,7 @@
 
             <p>
               <strong>Especialidad:</strong>
-              {{ pedido.especialidad }}
+              {{ pedido.especialidad }} @if (pedido.urgente) { · Urgente }
             </p>
 
             <p>
