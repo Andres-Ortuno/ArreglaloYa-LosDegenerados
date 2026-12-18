@@ -9,6 +9,12 @@ describe('traducirErrorBd (errores de PostgreSQL -> respuestas HTTP)', () => {
     expect((r as BadRequestException).message).toBe('Límite semanal alcanzado');
     expect((r as BadRequestException).getStatus()).toBe(400);
   });
+  it('AY409 (solicitud duplicada) pasa a 409 y conserva el mensaje', () => {
+    const r = traducirErrorBd({ code: 'AY409', message: 'Ya tienes la solicitud N.º 7 activa' });
+    expect(r).toBeInstanceOf(ConflictException);
+    expect((r as ConflictException).message).toBe('Ya tienes la solicitud N.º 7 activa');
+    expect((r as ConflictException).getStatus()).toBe(409);
+  });
   it('23P01 (cruce de horarios) pasa a 409', () => {
     const r = traducirErrorBd({ code: '23P01' }) as ConflictException;
     expect(r).toBeInstanceOf(ConflictException);

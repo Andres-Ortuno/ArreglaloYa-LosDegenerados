@@ -14,6 +14,7 @@ import type {
   RenovarPostulacion,
   SolicitudCreada,
   SolicitudDisponible,
+  SolicitudDuplicada,
 } from '../../models/backend.models';
 
 /** Solicitudes (cliente) y postulaciones (trabajador). Todas requieren sesión. */
@@ -26,6 +27,11 @@ export class ApiSolicitudes {
   /** Pantalla «Solicitar un trabajo» (RF-05, RF-06). */
   crear(datos: CrearSolicitud): Observable<SolicitudCreada> {
     return this.http.post<SolicitudCreada>(this.url, datos);
+  }
+
+  /** Aviso antes de enviar: ¿ya tengo una solicitud activa de esta especialidad? */
+  verificarDuplicada(especialidadId: number): Observable<SolicitudDuplicada> {
+    return this.http.get<SolicitudDuplicada>(`${this.url}/duplicada`, { params: { especialidadId } });
   }
 
   mias(): Observable<MiSolicitud[]> {

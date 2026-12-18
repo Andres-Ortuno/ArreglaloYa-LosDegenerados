@@ -35,7 +35,8 @@
           <select
             id="especialidad"
             name="especialidad"
-            [(ngModel)]="especialidad"
+            [ngModel]="especialidad"
+            (ngModelChange)="cambiarEspecialidad($event)"
             #campoEspecialidad="ngModel"
             required
           >
@@ -57,6 +58,18 @@
             <p class="error">
               Debes seleccionar una especialidad.
             </p>
+          }
+
+          @if (verificandoDuplicada) {
+            <small>Comprobando si ya tienes una solicitud de este tipo...</small>
+          }
+
+          @if (duplicada?.duplicada) {
+            <div class="aviso-duplicada" role="alert">
+              <strong>Ya tienes una solicitud activa de esta especialidad.</strong>
+              <p>{{ duplicada?.mensaje }}</p>
+              <a routerLink="/pedidos">Ver mis solicitudes y pedidos</a>
+            </div>
           }
 
         </div>
@@ -255,7 +268,7 @@
         <button
           class="boton-solicitar"
           type="submit"
-          [disabled]="enviando"
+          [disabled]="enviando || !!duplicada?.duplicada"
         >
           {{ enviando ? 'Enviando...' : 'Enviar solicitud' }}
         </button>

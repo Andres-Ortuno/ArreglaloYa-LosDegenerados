@@ -24,6 +24,26 @@ export const SQL_VALIDAR_HORARIOS = `
          count(*) FILTER (WHERE x.inicio <= (now() AT TIME ZONE 'America/La_Paz')) AS pasados
     FROM unnest($1::timestamp[], $2::timestamp[]) AS x(inicio, fin)`;
 
+/**
+ * Solicitud ACTIVA del mismo cliente y la misma especialidad (el «servicio»). Es activa si está
+ * pendiente y no venció, o si fue asignada y su pedido sigue en curso. Debe coincidir con el
+ * trigger tg_solicitud_sin_duplicados (migración 003).
+ */
+export const SQL_SOLICITUD_ACTIVA_DUPLICADA = `
+  SELECT s.id, s.estado, s.descripcion, s.creada_en AS "creadaEn",
+         e.nombre AS especialidad,
+         pe.id AS "pedidoId", pe.estado AS "estadoPedido"
+    FROM solicitud s
+    JOIN especialidad e ON e.id = s.especialidad_id
+    LEFT JOIN pedido pe ON pe.solicitud_id = s.id
+   WHERE s.cliente_id = $1
+     AND s.especialidad_id = $2
+     AND (   (s.estado = 'pendiente' AND s.vence_en > now())
+          OR (s.estado = 'asignada'
+              AND pe.estado IN ('pendiente', 'bajo_revision', 'aprobado', 'en_proceso')))
+   ORDER BY s.creada_en DESC
+   LIMIT 1`;
+
 export const SQL_INSERT_SOLICITUD = `
   INSERT INTO solicitud (cliente_id, especialidad_id, zona_id, descripcion, ubicacion, latitud, longitud)
        VALUES ($1, $2, $3, $4, $5, $6::numeric, $7::numeric)

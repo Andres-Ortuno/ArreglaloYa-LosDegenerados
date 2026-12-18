@@ -1,5 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
-import { SQL_ES_CLIENTE, SQL_TRABAJADOR_ACTIVO } from './solicitudes.sql.js';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { SQL_ES_CLIENTE, SQL_SOLICITUD_ACTIVA_DUPLICADA, SQL_TRABAJADOR_ACTIVO } from './solicitudes.sql.js';
 
 /** Sirve tanto con DataSource como con el manager de una transacción. */
 export interface Consulta {
@@ -20,6 +20,56 @@ export async function exigirTrabajadorActivo(db: Consulta, cuentaId: number) {
     );
   }
   return filas[0];
+}
+
+// ---------------------------------------------------------------- solicitudes duplicadas
+/** Solicitud activa del cliente para un servicio (especialidad). */
+export interface SolicitudActiva {
+  id: number;
+  estado: string;
+  descripcion: string;
+  creadaEn: string;
+  especialidad: string;
+  pedidoId: number | null;
+  estadoPedido: string | null;
+}
+
+const ETIQUETA_PEDIDO: Record<string, string> = {
+  pendiente: 'pendiente',
+  bajo_revision: 'bajo revisión',
+  aprobado: 'aprobado',
+  en_proceso: 'en proceso',
+};
+
+/** Texto que ve el cliente cuando ya tiene una solicitud activa del mismo servicio. */
+export function mensajeDuplicada(activa: SolicitudActiva): string {
+  if (activa.pedidoId !== null) {
+    const estado = ETIQUETA_PEDIDO[activa.estadoPedido ?? ''] ?? activa.estadoPedido ?? 'en curso';
+    return (
+      `Ya tienes el pedido N.º ${activa.pedidoId} (${estado}) para ${activa.especialidad}. ` +
+      'Espera a que termine o cancélalo antes de pedir otro trabajo de este tipo.'
+    );
+  }
+  return (
+    `Ya tienes la solicitud N.º ${activa.id} activa para ${activa.especialidad}. ` +
+    'Cancélala o espera a que venza antes de crear otra del mismo tipo.'
+  );
+}
+
+/** Busca la solicitud activa del cliente para ese servicio. Devuelve null si no tiene ninguna. */
+export async function buscarSolicitudActiva(
+  db: Consulta,
+  clienteId: number,
+  especialidadId: number,
+): Promise<SolicitudActiva | null> {
+  const filas: SolicitudActiva[] = await db.query(SQL_SOLICITUD_ACTIVA_DUPLICADA, [clienteId, especialidadId]);
+  return filas[0] ?? null;
+}
+
+/** Falla con 409 si el cliente ya tiene una solicitud activa de ese servicio. */
+export async function exigirSinDuplicada(db: Consulta, clienteId: number, especialidadId: number) {
+  const activa = await buscarSolicitudActiva(db, clienteId, especialidadId);
+  if (activa) throw new ConflictException(mensajeDuplicada(activa));
 }
 
 /** Plazo de una postulación si el trabajador no indica otro (en horas). */

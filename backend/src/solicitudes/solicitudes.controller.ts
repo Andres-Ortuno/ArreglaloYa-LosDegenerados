@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/jwt-auth.guard.js';
 import { UsuarioActual } from '../common/usuario-actual.decorator.js';
@@ -31,6 +31,15 @@ export class SolicitudesController {
   @Get('mias')
   mias(@UsuarioActual() usuario: UsuarioToken) {
     return this.solicitudes.misSolicitudes(usuario.id);
+  }
+
+  /** Cliente. ¿Ya tengo una solicitud activa de esta especialidad? (aviso antes de enviar el formulario) */
+  @Get('duplicada')
+  duplicada(
+    @UsuarioActual() usuario: UsuarioToken,
+    @Query('especialidadId', ParseIntPipe) especialidadId: number,
+  ) {
+    return this.solicitudes.verificarDuplicada(usuario.id, especialidadId);
   }
 
   /** Trabajador activo. Solicitudes pendientes de su zona y especialidad, la más antigua primero. */
