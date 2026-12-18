@@ -189,6 +189,7 @@ CREATE TABLE pedido (
     trabajador_id       INT NOT NULL REFERENCES trabajador(cuenta_id),
     estado              estado_pedido NOT NULL DEFAULT 'bajo_revision',      -- RF-25
     monto_vigente       NUMERIC(10,2) NOT NULL CHECK (monto_vigente > 0),
+    descuento_fidelidad_pct SMALLINT NOT NULL DEFAULT 0 CHECK (descuento_fidelidad_pct IN (0, 10)),
     horario_inicio      TIMESTAMP NOT NULL,
     horario_fin         TIMESTAMP NOT NULL,
     margen_minutos      SMALLINT NOT NULL DEFAULT 0 CHECK (margen_minutos >= 0),  -- copia del margen del trabajador

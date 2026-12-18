@@ -7,17 +7,20 @@ import {
   SQL_INSERT_PEDIDO,
   SQL_MARCAR_POSTULACIONES,
   SQL_POSTULACION_A_ELEGIR,
+  SQL_SERVICIOS_FINALIZADOS,
 } from './solicitudes.sql.js';
 
 function bdFalsa(respuestas: Record<string, unknown>) {
   const llamadas: string[] = [];
-  const query = async (sql: string) => {
+  const parametros: { sql: string; valores: unknown[] }[] = [];
+  const query = async (sql: string, valores: unknown[] = []) => {
     llamadas.push(sql);
+    parametros.push({ sql, valores });
     const r = respuestas[sql];
     if (r instanceof Error) throw r;
-    return r ?? [];
+    return r ?? (sql === SQL_SERVICIOS_FINALIZADOS ? [{ cantidad: 0 }] : []);
   };
-  return { llamadas, query, transaction: async (cb: (m: { query: typeof query }) => unknown) => cb({ query }) };
+  return { llamadas, parametros, query, transaction: async (cb: (m: { query: typeof query }) => unknown) => cb({ query }) };
 }
 
 const solicitud = (cambios: Record<string, unknown> = {}) => ({ id: 30, clienteId: 2, estado: 'pendiente', ...cambios });
@@ -103,6 +106,24 @@ describe('SolicitudesService.elegir: casos de error (incluye postulaciones venci
 });
 
 describe('SolicitudesService.elegir: caso correcto', () => {
+  it.each([[0, 200, 0], [4, 200, 0], [5, 180, 10], [6, 180, 10]])(
+    'con %i pedidos finalizados guarda monto %i y descuento %i',
+    async (cantidad, monto, descuento) => {
+      const db = bdFalsa({
+        [SQL_BLOQUEAR_SOLICITUD]: [solicitud()],
+        [SQL_POSTULACION_A_ELEGIR]: [postulacion()],
+        [SQL_HORARIO_DE_SOLICITUD]: horario,
+        [SQL_SERVICIOS_FINALIZADOS]: [{ cantidad }],
+        [SQL_INSERT_PEDIDO]: [{ ...pedido[0], montoVigente: String(monto) }],
+      });
+      const r = await servicio(db).elegir(2, 30, dto);
+      expect(db.parametros.find(p => p.sql === SQL_SERVICIOS_FINALIZADOS)?.valores).toEqual([2]);
+      expect(db.parametros.find(p => p.sql === SQL_INSERT_PEDIDO)?.valores).toEqual([30, 31, 7, monto, 30, 5, descuento]);
+      expect(r.montoVigente).toBe(monto);
+      expect(r.descuentoFidelidadPct).toBe(descuento);
+    },
+  );
+
   it('con una postulación vigente crea el pedido y marca las demás postulaciones', async () => {
     const db = bdFalsa({
       [SQL_BLOQUEAR_SOLICITUD]: [solicitud()],

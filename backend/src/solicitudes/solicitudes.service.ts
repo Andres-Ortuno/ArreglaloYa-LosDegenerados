@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { traducirErrorBd } from '../common/errores-bd.js';
+import { aplicarDescuentoFidelidad, porcentajeFidelidad } from '../pedidos/pedidos.calculos.js';
 import { CrearSolicitudDto } from './dto/crear-solicitud.dto.js';
 import { ElegirPostulacionDto } from './dto/elegir-postulacion.dto.js';
 import { exigirCliente, exigirTrabajadorActivo, num } from './solicitudes.reglas.js';
@@ -27,6 +28,7 @@ import {
   SQL_NOTIFICAR_ELECCION,
   SQL_POSTULACION_A_ELEGIR,
   SQL_POSTULACIONES_DE_SOLICITUD,
+  SQL_SERVICIOS_FINALIZADOS,
   SQL_SOLICITUD_ASIGNADA,
   SQL_SOLICITUD_DETALLE,
   SQL_VALIDAR_HORARIOS,
@@ -99,13 +101,17 @@ export class SolicitudesService {
       throw new ForbiddenException('Esta solicitud no es tuya');
     }
     const postulaciones: any[] = await this.dataSource.query(SQL_POSTULACIONES_DE_SOLICITUD, [id]);
+    const [historial] = await this.dataSource.query(SQL_SERVICIOS_FINALIZADOS, [clienteId]);
+    const descuentoFidelidadPct = solicitud.estado === 'pendiente' ? porcentajeFidelidad(historial.cantidad) : 0;
     return {
       ...solicitud,
+      descuentoFidelidadPct,
       latitud: num(solicitud.latitud),
       longitud: num(solicitud.longitud),
       postulaciones: postulaciones.map((p) => ({
         ...p,
         monto: num(p.monto),
+        montoConDescuento: aplicarDescuentoFidelidad(Number(p.monto), descuentoFidelidadPct),
         costoVisita: num(p.costoVisita),
         calificacionPromedio: num(p.calificacionPromedio),
         cantidadOpiniones: num(p.cantidadOpiniones),
@@ -170,14 +176,20 @@ export class SolicitudesService {
           throw new BadRequestException('Ese horario no pertenece a la solicitud');
         }
 
+        // Recalcular en el servidor al confirmar, sin confiar en un monto enviado por el cliente.
+        const [historial] = await manager.query(SQL_SERVICIOS_FINALIZADOS, [clienteId]);
+        const descuentoFidelidadPct = porcentajeFidelidad(historial.cantidad);
+        const montoVigente = aplicarDescuentoFidelidad(Number(p.monto), descuentoFidelidadPct);
+
         // Si el horario se cruza con otro pedido del trabajador, la base lanza 23P01 (RF-14)
         const [pedido] = await manager.query(SQL_INSERT_PEDIDO, [
           solicitudId,
           p.id,
           p.trabajadorId,
-          p.monto,
+          montoVigente,
           p.margenMinutos,
           dto.horarioId,
+          descuentoFidelidadPct,
         ]);
         await manager.query(SQL_MARCAR_POSTULACIONES, [solicitudId, p.id]);
         await manager.query(SQL_SOLICITUD_ASIGNADA, [solicitudId]);
@@ -189,6 +201,7 @@ export class SolicitudesService {
           estado: pedido.estado as string,
           trabajadorId: p.trabajadorId as number,
           montoVigente: num(pedido.montoVigente),
+          descuentoFidelidadPct,
           horarioInicio: pedido.horarioInicio,
           horarioFin: pedido.horarioFin,
         };

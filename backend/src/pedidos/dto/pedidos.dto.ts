@@ -16,7 +16,7 @@ export class PagarDto {
 
 /** RF-27: el trabajador propone otro monto y debe dar una razón. */
 export class CambioMontoDto {
-  @ApiProperty({ example: 300 })
+  @ApiProperty({ example: 300, description: 'Nuevo precio base, antes del descuento por fidelidad si corresponde' })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)
   @Max(99999999)
