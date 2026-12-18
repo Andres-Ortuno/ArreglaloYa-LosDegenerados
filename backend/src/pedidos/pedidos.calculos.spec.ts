@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcularAnticipo, calcularComision, repartirRetenido } from './pedidos.calculos.js';
+import { aplicarDescuentoFidelidad, porcentajeFidelidad, calcularAnticipo, calcularComision, repartirRetenido } from './pedidos.calculos.js';
 
 describe('calcularAnticipo', () => {
   it('es el 25 % del monto (ej.: Bs 200 -> Bs 50)', () => {
@@ -44,5 +44,22 @@ describe('repartirRetenido', () => {
   it('no libera más de lo retenido', () => {
     const r = repartirRetenido(pagos, 999);
     expect(r.reduce((s, x) => s + x.montoLiberado, 0)).toBe(150);
+  });
+});
+
+describe('descuento por fidelidad', () => {
+  it.each([[0, 0], [4, 0], [5, 10], [8, 10]])('con %i servicios finalizados aplica %i%%', (cantidad, descuento) => {
+    expect(porcentajeFidelidad(cantidad)).toBe(descuento);
+    expect(aplicarDescuentoFidelidad(200, descuento)).toBe(descuento ? 180 : 200);
+  });
+  it('redondea a centavos y conserva un monto positivo', () => {
+    expect(aplicarDescuentoFidelidad(19.99, 10)).toBe(17.99);
+    expect(aplicarDescuentoFidelidad(0.01, 10)).toBe(0.01);
+  });
+  it('calcula anticipo y saldo sobre el precio final', () => {
+    const total = aplicarDescuentoFidelidad(200, 10);
+    const anticipo = calcularAnticipo(total, 25, null);
+    expect(anticipo).toBe(45);
+    expect(total - anticipo).toBe(135);
   });
 });

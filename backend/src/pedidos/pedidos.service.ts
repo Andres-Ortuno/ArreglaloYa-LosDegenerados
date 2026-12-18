@@ -3,7 +3,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { traducirErrorBd } from '../common/errores-bd.js';
 import { num } from '../solicitudes/solicitudes.reglas.js';
 import { CambioMontoDto, MotivoDto, PagarDto, ResponderCambioDto } from './dto/pedidos.dto.js';
-import { calcularAnticipo, calcularComision, redondear2, repartirRetenido } from './pedidos.calculos.js';
+import { aplicarDescuentoFidelidad, calcularAnticipo, calcularComision, redondear2, repartirRetenido } from './pedidos.calculos.js';
 import {
   SQL_ACTUALIZAR_MONTO,
   SQL_BLOQUEAR_PEDIDO,
@@ -44,6 +44,7 @@ interface Pedido {
   clienteId: number;
   trabajadorId: number;
   montoVigente: number;
+  descuentoFidelidadPct: number;
   horarioVencido: boolean;
   tipoTrabajo: 'fotos' | 'visita';
   costoVisita: number;
@@ -96,6 +97,7 @@ export class PedidosService {
       costoVisita: Number(p.costoVisita),
       incluyeMateriales: p.incluyeMateriales,
       montoVigente,
+      descuentoFidelidadPct: Number(p.descuentoFidelidadPct),
       horarioInicio: p.horarioInicio,
       horarioFin: p.horarioFin,
       comisionMonto: Number(p.comisionMonto),
@@ -178,15 +180,17 @@ export class PedidosService {
       this.exigirTrabajador(p, trabajadorId);
       this.exigirEstado(p, ['aprobado'], 'se puede proponer un nuevo monto');
       await this.exigirSinCambioPendiente(m, pedidoId);
-      if (dto.montoNuevo === p.montoVigente) throw new BadRequestException('El nuevo monto es igual al actual');
+      // El trabajador introduce el nuevo precio base. Se mantiene el descuento fijado al crear el pedido.
+      const montoNuevo = aplicarDescuentoFidelidad(dto.montoNuevo, p.descuentoFidelidadPct);
+      if (montoNuevo === p.montoVigente) throw new BadRequestException('El nuevo monto es igual al actual');
 
       const [{ aportado }] = await m.query(SQL_TOTAL_APORTADO, [pedidoId]);
-      if (dto.montoNuevo < Number(aportado)) {
+      if (montoNuevo < Number(aportado)) {
         throw new BadRequestException(`El nuevo monto no puede ser menor que lo que el cliente ya pagó (Bs ${Number(aportado)})`);
       }
 
-      const [cambio] = await m.query(SQL_INSERT_CAMBIO, [pedidoId, p.montoVigente, dto.montoNuevo, dto.motivo.trim(), trabajadorId]);
-      await this.avisar(m, p.clienteId, pedidoId, `El trabajador propone cambiar el monto del pedido #${pedidoId} de Bs ${p.montoVigente} a Bs ${dto.montoNuevo}. Motivo: ${dto.motivo.trim()}`);
+      const [cambio] = await m.query(SQL_INSERT_CAMBIO, [pedidoId, p.montoVigente, montoNuevo, dto.motivo.trim(), trabajadorId]);
+      await this.avisar(m, p.clienteId, pedidoId, `El trabajador propone cambiar el monto del pedido #${pedidoId} de Bs ${p.montoVigente} a Bs ${montoNuevo}. Motivo: ${dto.motivo.trim()}`);
       return { ...cambio, montoAnterior: Number(cambio.montoAnterior), montoNuevo: Number(cambio.montoNuevo) };
     });
   }
@@ -354,6 +358,7 @@ export class PedidosService {
     return {
       ...p,
       montoVigente: Number(p.montoVigente),
+      descuentoFidelidadPct: Number(p.descuentoFidelidadPct),
       costoVisita: Number(p.costoVisita),
       anticipoMinimo: num(p.anticipoMinimo),
     };
